@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { supabase } from "../lib/supabase";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, Mail, MapPin, Send, MessageCircle } from "lucide-react";
@@ -22,32 +23,19 @@ const GithubIcon = ({ size = 20, style }) => (
   </svg>
 );
 
-const LinkedinIcon = ({ size = 20, style }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    style={style}
-  >
-    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-    <rect x="2" y="9" width="4" height="12" />
-    <circle cx="4" cy="4" r="2" />
-  </svg>
-);
-
 export default function Contact() {
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
-  const [sent, setSent] = useState(false);
+  const [status, setStatus] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSent(true);
-    setTimeout(() => setSent(false), 4000);
+    setStatus("sending");
+    const { error } = await supabase.from("contact_messages").insert(form);
+    if (error) {
+      setStatus("error");
+      return;
+    }
+    setStatus("sent");
     setForm({ name: "", email: "", subject: "", message: "" });
   };
 
@@ -56,17 +44,17 @@ export default function Contact() {
       <Navbar />
       <div style={{ maxWidth: 900, margin: "0 auto", padding: "120px 24px 80px" }}>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          <Link to="/" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.875rem", color: "#2e2e2e", marginBottom: 32 }}>
+          <Link to="/" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.875rem", color: "var(--accent-primary)", marginBottom: 32 }}>
             <ArrowLeft size={14} /> Back to Home
           </Link>
 
           <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 8 }}>
-            <div style={{ width: 48, height: 48, borderRadius: 12, background: "rgba(0, 0, 0,0.06)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <MessageCircle size={24} style={{ color: "#2e2e2e" }} />
+            <div style={{ width: 48, height: 48, borderRadius: 12, background: "rgba(19, 64, 51,0.06)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <MessageCircle size={24} style={{ color: "var(--accent-primary)" }} />
             </div>
             <h1 style={{ fontSize: "2.25rem", fontWeight: 700 }}>Contact Us</h1>
           </div>
-          <p style={{ color: "#5a5a6b", fontSize: "1.125rem", marginBottom: 48, maxWidth: 600 }}>
+          <p style={{ color: "var(--foreground-muted)", fontSize: "1.125rem", marginBottom: 48, maxWidth: 600 }}>
             Have a question, feedback, or partnership idea? We'd love to hear from you.
           </p>
 
@@ -74,13 +62,14 @@ export default function Contact() {
             {/* Contact Form */}
             <div className="glass-card" style={{ padding: 32 }}>
               <h2 style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: 24 }}>Send a Message</h2>
-              {sent && <div className="alert-success" style={{ marginBottom: 16 }}>Message sent successfully! We'll get back to you soon.</div>}
+              {status === "error" && <p role="alert">Could not save your message. Check your details and retry.</p>}
+              {status === "sent" && <div className="alert-success" style={{ marginBottom: 16 }}>Thanks, we received your message.</div>}
               <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <input className="input-glass" placeholder="Your Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required />
-                <input className="input-glass" type="email" placeholder="Your Email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required />
-                <input className="input-glass" placeholder="Subject" value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })} required />
-                <textarea className="input-glass" placeholder="Your Message" rows={5} value={form.message} onChange={e => setForm({ ...form, message: e.target.value })} required style={{ resize: "vertical" }} />
-                <button type="submit" className="btn-primary" style={{ width: "100%" }}><Send size={16} /> Send Message</button>
+                <input className="input-glass" placeholder="Your Name" maxLength={120} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required />
+                <input className="input-glass" type="email" placeholder="Your Email" maxLength={254} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required />
+                <input className="input-glass" placeholder="Subject" maxLength={200} value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })} required />
+                <textarea className="input-glass" placeholder="Your Message" rows={5} maxLength={5000} value={form.message} onChange={e => setForm({ ...form, message: e.target.value })} required style={{ resize: "vertical" }} />
+                <button type="submit" disabled={status === "sending"} className="btn-primary" style={{ width: "100%" }}><Send size={16} /> Send Message</button>
               </form>
             </div>
 
@@ -88,34 +77,29 @@ export default function Contact() {
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
               <div className="glass-card" style={{ padding: 28 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(0, 0, 0,0.06)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <Mail size={18} style={{ color: "#555555" }} />
+                  <div style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(19, 64, 51,0.06)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <Mail size={18} style={{ color: "var(--accent-secondary)" }} />
                   </div>
                   <h3 style={{ fontSize: "0.95rem", fontWeight: 700 }}>Email</h3>
                 </div>
-                <p style={{ fontSize: "0.875rem", color: "#5a5a6b" }}>support@scoutai.dev</p>
+                <p style={{ fontSize: "0.875rem", color: "var(--foreground-muted)" }}>support@scoutai.dev</p>
               </div>
               <div className="glass-card" style={{ padding: 28 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(0, 0, 0,0.06)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <MapPin size={18} style={{ color: "#2e2e2e" }} />
+                  <div style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(19, 64, 51,0.06)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <MapPin size={18} style={{ color: "var(--accent-primary)" }} />
                   </div>
                   <h3 style={{ fontSize: "0.95rem", fontWeight: 700 }}>Location</h3>
                 </div>
-                <p style={{ fontSize: "0.875rem", color: "#5a5a6b" }}>Built remotely from India 🇮🇳</p>
+                <p style={{ fontSize: "0.875rem", color: "var(--foreground-muted)" }}>Built remotely from India 🇮🇳</p>
               </div>
               <div className="glass-card" style={{ padding: 28 }}>
                 <h3 style={{ fontSize: "0.95rem", fontWeight: 700, marginBottom: 16 }}>Connect with Us</h3>
                 <div style={{ display: "flex", gap: 12 }}>
-                  <a href="#" style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(0, 0, 0,0.04)", border: "1px solid rgba(0, 0, 0,0.06)", display: "flex", alignItems: "center", justifyContent: "center", color: "#5a5a6b", transition: "all 0.3s" }}
-                    onMouseEnter={e => { e.currentTarget.style.color = "#000000"; e.currentTarget.style.borderColor = "rgba(0, 0, 0,0.15)"; }}
-                    onMouseLeave={e => { e.currentTarget.style.color = "#5a5a6b"; e.currentTarget.style.borderColor = "rgba(0, 0, 0,0.06)"; }}>
+                  <a aria-label="ScoutAI on GitHub" href="https://github.com/adarshxz/ScoutAI" style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(19, 64, 51,0.04)", border: "1px solid rgba(19, 64, 51,0.06)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foreground-muted)", transition: "all 0.3s" }}
+                    onMouseEnter={e => { e.currentTarget.style.color = "var(--pine)"; e.currentTarget.style.borderColor = "rgba(19, 64, 51,0.15)"; }}
+                    onMouseLeave={e => { e.currentTarget.style.color = "var(--foreground-muted)"; e.currentTarget.style.borderColor = "rgba(19, 64, 51,0.06)"; }}>
                     <GithubIcon size={18} />
-                  </a>
-                  <a href="#" style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(0, 0, 0,0.04)", border: "1px solid rgba(0, 0, 0,0.06)", display: "flex", alignItems: "center", justifyContent: "center", color: "#5a5a6b", transition: "all 0.3s" }}
-                    onMouseEnter={e => { e.currentTarget.style.color = "#000000"; e.currentTarget.style.borderColor = "rgba(0, 0, 0,0.15)"; }}
-                    onMouseLeave={e => { e.currentTarget.style.color = "#5a5a6b"; e.currentTarget.style.borderColor = "rgba(0, 0, 0,0.06)"; }}>
-                    <LinkedinIcon size={18} />
                   </a>
                 </div>
               </div>

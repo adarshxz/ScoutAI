@@ -23,24 +23,24 @@ export default function Terms() {
       <Navbar />
       <div style={{ maxWidth: 800, margin: "0 auto", padding: "120px 24px 80px" }}>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          <Link to="/" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.875rem", color: "#2e2e2e", marginBottom: 32 }}>
+          <Link to="/" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.875rem", color: "var(--accent-primary)", marginBottom: 32 }}>
             <ArrowLeft size={14} /> Back to Home
           </Link>
 
           <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 8 }}>
             <div style={{ width: 48, height: 48, borderRadius: 12, background: "rgba(250,204,21,0.15)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Scale size={24} style={{ color: "#facc15" }} />
+              <Scale size={24} style={{ color: "var(--ochre)" }} />
             </div>
             <h1 style={{ fontSize: "2.25rem", fontWeight: 700 }}>Terms of Service</h1>
           </div>
-          <p style={{ color: "#8e8ea8", fontSize: "0.875rem", marginBottom: 48 }}>Last updated: May 24, 2026</p>
+          <p style={{ color: "var(--foreground-subtle)", fontSize: "0.875rem", marginBottom: 48 }}>Last updated: May 24, 2026</p>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             {sections.map((section, i) => (
               <motion.div key={section.title} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
-                style={{ paddingBottom: 24, borderBottom: "1px solid rgba(0, 0, 0,0.04)" }}>
+                style={{ paddingBottom: 24, borderBottom: "1px solid rgba(19, 64, 51,0.04)" }}>
                 <h2 style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: 10 }}>{section.title}</h2>
-                <p style={{ fontSize: "0.875rem", color: "#5a5a6b", lineHeight: 1.7 }}>{section.content}</p>
+                <p style={{ fontSize: "0.875rem", color: "var(--foreground-muted)", lineHeight: 1.7 }}>{section.content}</p>
               </motion.div>
             ))}
           </div>

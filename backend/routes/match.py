@@ -20,7 +20,7 @@ class RoadmapRequest(BaseModel):
 
 def _load_user_data(db, user_id: str):
     # Profile
-    profile_res = db.table("profiles").select("*").eq("user_id", user_id).single().execute()
+    profile_res = db.table("profiles").select("*").eq("user_id", user_id).limit(1).execute()
     
     # Projects
     projects_res = db.table("projects").select("*").eq("user_id", user_id).execute()
@@ -42,7 +42,7 @@ def _load_user_data(db, user_id: str):
         .execute()
     
     return {
-        "profile": profile_res.data if profile_res.data else {},
+        "profile": profile_res.data[0] if profile_res.data else {},
         "projects": projects_res.data if projects_res.data else [],
         "resume": resume_res.data[0] if resume_res.data else {},
         "github": github_res.data[0] if github_res.data else {}
@@ -51,7 +51,8 @@ def _load_user_data(db, user_id: str):
 @router.post("/analyze")
 async def analyze_match(
     req: MatchRequest,
-    user: dict = Depends(get_current_user)
+    user: dict = Depends(get_current_user),
+    db=Depends(get_db),
 ):
     """
     1. Fetch all user data (Profile, Projects, latest Resume)
@@ -60,7 +61,6 @@ async def analyze_match(
     4. Return analysis
     """
     try:
-        db = get_db()
         user_id = user["id"]
 
         # 1. Gather Data
@@ -82,15 +82,20 @@ async def analyze_match(
             "recommendations": match_result.get("recommendations", []),
             "detailed_analysis": match_result.get("detailed_analysis", {})
         }
-        db.table("match_results").insert(db_data).execute()
+        saved = db.table("match_results").insert(db_data).execute()
 
         # 4. History
         history_data = {
+            "result_id": saved.data[0]["id"],
             "user_id": user_id,
             "action_type": "job_match",
-            "title": f"Job Match Analysis",
+            "title": match_result["detailed_analysis"]["job_analysis"].get("target_role") or "Job Match Analysis",
             "description": f"Overall Match: {match_result.get('overall_score', 0)}%",
-            "metadata": {"match_score": match_result.get("overall_score", 0)}
+            "metadata": {
+                "match_score": match_result["overall_score"],
+                "summary": match_result["summary"],
+                "tip": next(iter(match_result["recommendations"] or []), ""),
+            },
         }
         db.table("history").insert(history_data).execute()
 
@@ -104,7 +109,8 @@ async def analyze_match(
 @router.post("/roadmap")
 async def create_career_roadmap(
     req: RoadmapRequest,
-    user: dict = Depends(get_current_user)
+    user: dict = Depends(get_current_user),
+    db=Depends(get_db),
 ):
     """
     1. Fetch profile, projects, latest resume, and latest GitHub analysis
@@ -113,7 +119,6 @@ async def create_career_roadmap(
     4. Return roadmap
     """
     try:
-        db = get_db()
         user_id = user["id"]
 
         user_data = _load_user_data(db, user_id)
@@ -130,6 +135,7 @@ async def create_career_roadmap(
             "description": roadmap.get("summary", "Generated a personalized career roadmap."),
             "metadata": {
                 "target_role": req.target_role,
+                "milestones": roadmap.get("milestones", []),
                 "workflow": roadmap.get("workflow", "langgraph_career_roadmap")
             }
         }

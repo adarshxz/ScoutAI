@@ -1,13 +1,60 @@
-import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Outlet, useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import { Bell, Search, User, Menu } from "lucide-react";
+import { supabase } from "../../lib/supabase";
 
 export default function DashboardLayout() {
+  const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [userEmail, setUserEmail] = useState("");
+  const [userName, setUserName] = useState("");
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const checkAuth = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        if (isMounted) navigate("/login");
+        return;
+      }
+      if (isMounted) {
+        setUserEmail(session.user?.email || "");
+        setUserName(session.user?.user_metadata?.name || session.user?.email?.split("@")[0] || "User");
+        setLoading(false);
+      }
+    };
+
+    checkAuth();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        if (isMounted) navigate("/login");
+      } else if (isMounted) {
+        setUserEmail(session.user?.email || "");
+        setUserName(session.user?.user_metadata?.name || session.user?.email?.split("@")[0] || "User");
+        setLoading(false);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, [navigate]);
+
+  if (loading) {
+    return (
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", width: "100%", background: "var(--background-secondary)" }}>
+        <div style={{ width: 32, height: 32, border: "3px solid rgba(19, 64, 51, 0.08)", borderTopColor: "var(--pine)", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+      </div>
+    );
+  }
 
   return (
-    <div style={{ display: "flex", height: "100vh", background: "#fafafc", overflow: "hidden" }}>
+    <div style={{ display: "flex", height: "100vh", background: "var(--background-secondary)", overflow: "hidden" }}>
       {/* Backdrop for mobile sidebar drawer */}
       {sidebarOpen && (
         <div 
@@ -16,7 +63,7 @@ export default function DashboardLayout() {
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(0, 0, 0, 0.2)",
+            background: "rgba(19, 64, 51, 0.2)",
             backdropFilter: "blur(4px)",
             zIndex: 90,
           }}
@@ -25,7 +72,7 @@ export default function DashboardLayout() {
 
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", position: "relative", overflow: "hidden" }}>
+      <div className="workspace">
         {/* Topbar */}
         <header className="glass dashboard-header">
           <div style={{ display: "flex", alignItems: "center", gap: 16, flex: 1 }}>
@@ -38,7 +85,7 @@ export default function DashboardLayout() {
                 border: "none", 
                 cursor: "pointer", 
                 padding: 8, 
-                color: "#17171c" 
+                color: "var(--foreground)"
               }}
               aria-label="Open navigation menu"
             >
@@ -46,28 +93,33 @@ export default function DashboardLayout() {
             </button>
 
             <div className="hidden md:block" style={{ position: "relative", maxWidth: 400, width: "100%" }}>
-              <Search style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#8e8ea8" }} size={18} />
-              <input type="text" placeholder="Search analysis, skills..."
-                style={{ width: "100%", background: "rgba(0, 0, 0,0.03)", border: "1px solid rgba(0, 0, 0,0.06)", borderRadius: 12, padding: "8px 16px 8px 40px", fontSize: "0.875rem", color: "#17171c", outline: "none", transition: "border-color 0.3s", fontFamily: "inherit" }}
-                onFocus={e => e.target.style.borderColor = "rgba(0, 0, 0,0.3)"}
-                onBlur={e => e.target.style.borderColor = "rgba(0, 0, 0,0.06)"} />
+              <Search style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--foreground-subtle)" }} size={18} />
+              <input type="text" placeholder="Search history…"
+                aria-label="Search history"
+                onKeyDown={event => {
+                  if (event.key === "Enter") {
+                    navigate("/dashboard/history?q=" + encodeURIComponent(event.currentTarget.value.trim()));
+                  }
+                }}
+                style={{ width: "100%", background: "rgba(19, 64, 51,0.03)", border: "1px solid rgba(19, 64, 51,0.06)", borderRadius: 12, padding: "8px 16px 8px 40px", fontSize: "0.875rem", color: "var(--foreground)", outline: "none", transition: "border-color 0.3s", fontFamily: "inherit" }}
+                onFocus={e => e.target.style.borderColor = "rgba(19, 64, 51,0.3)"}
+                onBlur={e => e.target.style.borderColor = "rgba(19, 64, 51,0.06)"} />
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <button style={{ padding: 8, color: "#5a5a6b", background: "none", border: "none", cursor: "pointer", position: "relative", transition: "color 0.3s" }}
-              onMouseEnter={e => e.currentTarget.style.color = "#000000"} onMouseLeave={e => e.currentTarget.style.color = "#5a5a6b"}>
+            <button aria-label="Recent activity" onClick={() => navigate("/dashboard/history")} style={{ padding: 8, color: "var(--foreground-muted)", background: "none", border: "none", cursor: "pointer", position: "relative", transition: "color 0.3s" }}
+              onMouseEnter={e => e.currentTarget.style.color = "var(--pine)"} onMouseLeave={e => e.currentTarget.style.color = "var(--foreground-muted)"}>
               <Bell size={20} />
-              <span style={{ position: "absolute", top: 8, right: 8, width: 8, height: 8, background: "#000000", borderRadius: "50%", border: "2px solid #fafafc" }} />
             </button>
-            <div style={{ height: 32, width: 1, background: "rgba(0, 0, 0,0.04)" }} />
+            <div style={{ height: 32, width: 1, background: "rgba(19, 64, 51,0.04)" }} />
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <div className="hidden md:block" style={{ textAlign: "right" }}>
-                <p style={{ fontSize: "0.875rem", fontWeight: 600, color: "#000000", lineHeight: 1, margin: 0 }}>Career Coach</p>
-                <p style={{ fontSize: 10, color: "#2e2e2e", fontWeight: 500, marginTop: 4, margin: 0 }}>PRO PLAN</p>
+                <p style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--pine)", lineHeight: 1, margin: 0 }}>{userName || "User"}</p>
+                <p style={{ fontSize: 10, color: "var(--foreground-muted)", fontWeight: 500, marginTop: 4, margin: 0 }}>{userEmail}</p>
               </div>
-              <div style={{ width: 40, height: 40, borderRadius: 12, background: "linear-gradient(135deg, #000000, #999999)", display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(0, 0, 0,0.1)", boxShadow: "0 4px 12px rgba(255, 255, 255,0.2)" }}>
-                <User size={20} style={{ color: "#000000" }} />
-              </div>
+              <button className="profile-link" aria-label="Edit profile" onClick={() => navigate("/dashboard/profile")}>
+                <User size={20} />
+              </button>
             </div>
           </div>
         </header>

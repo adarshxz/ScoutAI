@@ -52,9 +52,9 @@ Follow these steps to run both the backend and frontend services locally.
      cp .env.example .env
      ```
    * Open `.env` and fill in the required values:
-     * `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`: Your Supabase database credentials.
+     * `SUPABASE_URL` and `SUPABASE_ANON_KEY`: Your Supabase URL and publishable key. Run `backend/database/schema.sql` once on a new project to create the tables and private storage bucket.
      * `GROQ_API_KEY`: Your Groq API key from the Groq console.
-     * `GROQ_MODEL`: (Optional) Defaults to `llama-3.3-70b-versatile`.
+     * `GROQ_MODEL`: (Optional) Defaults to `openai/gpt-oss-120b`.
 
 5. Start the backend development server:
    ```bash

@@ -27,7 +27,7 @@ class MatchGraphState(TypedDict, total=False):
 
 def _groq_runnable(temperature: float = 0.2):
     async def _call(prompt_value) -> str:
-        return await generate_text_async(prompt_value.to_string(), temperature=temperature)
+        return await generate_text_async(prompt_value.to_string(), temperature=temperature, structured=True)
 
     return RunnableLambda(_call)
 
@@ -199,10 +199,11 @@ Return this JSON shape:
 
 async def _generate_final_result(state: MatchGraphState) -> MatchGraphState:
     scores = state["category_scores"]
-    skills_score = float(scores.get("skills_score", 0) or 0)
-    projects_score = float(scores.get("projects_score", 0) or 0)
-    github_score = float(scores.get("github_score", 0) or 0)
-    resume_score = float(scores.get("resume_score", 0) or 0)
+    categories = ("skills_score", "projects_score", "github_score", "resume_score")
+    values = [float(scores[key]) for key in categories]
+    if not all(0 <= score <= 100 for score in values):
+        raise ValueError("Invalid match scores")
+    skills_score, projects_score, github_score, resume_score = values
     overall_score = round(
         (skills_score * 0.30)
         + (projects_score * 0.25)
@@ -299,16 +300,5 @@ async def calculate_match_score(jd_text: str, user_data: dict):
             }
         )
         return final_state["match_result"]
-    except Exception as e:
-        print(f"Match Engine Error: {e}")
-        return {
-            "overall_score": 0,
-            "skills_score": 0,
-            "projects_score": 0,
-            "github_score": 0,
-            "resume_score": 0,
-            "summary": "We couldn't analyze the match at this time.",
-            "strengths": [],
-            "missing_skills": [],
-            "recommendations": ["Try again later."],
-        }
+    except Exception as exc:
+        raise RuntimeError("Analysis failed. Please try again later.") from exc

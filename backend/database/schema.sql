@@ -4,6 +4,7 @@
 -- ============================================
 
 -- Enable UUID extension
+BEGIN;
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- ============================================
@@ -215,7 +216,7 @@ BEGIN
   );
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '';
 
 -- Trigger on auth.users insert
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
@@ -245,3 +246,31 @@ CREATE TRIGGER projects_updated_at
 CREATE TRIGGER ai_feedback_updated_at
   BEFORE UPDATE ON ai_feedback
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+GRANT SELECT, INSERT, UPDATE ON public.profiles, public.projects, public.resumes,
+  public.github_analysis, public.match_results, public.history, public.job_descriptions,
+  public.ai_feedback, public.notifications TO authenticated;
+
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('resumes', 'resumes', false, 10485760,
+  ARRAY['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']);
+
+CREATE POLICY "Upload own resume" ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (bucket_id = 'resumes' AND (storage.foldername(name))[1] = auth.uid()::text);
+
+CREATE POLICY "Read own resume" ON storage.objects FOR SELECT TO authenticated
+  USING (bucket_id = 'resumes' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE TABLE public.contact_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 120),
+  email text NOT NULL CHECK (length(email) BETWEEN 3 AND 254 AND position('@' IN email) > 1),
+  subject text NOT NULL CHECK (length(trim(subject)) BETWEEN 1 AND 200),
+  message text NOT NULL CHECK (length(trim(message)) BETWEEN 1 AND 5000),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.contact_messages ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.contact_messages FROM anon, authenticated;
+GRANT INSERT (name, email, subject, message) ON public.contact_messages TO anon, authenticated;
+CREATE POLICY "Submit a contact message" ON public.contact_messages
+  FOR INSERT TO anon, authenticated WITH CHECK (true);
+COMMIT;

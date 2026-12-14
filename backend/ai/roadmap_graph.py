@@ -121,6 +121,11 @@ Return this JSON shape:
         }
     )
     roadmap = extract_json(_message_text(response))
+    milestones = roadmap.get("milestones")
+    if not isinstance(milestones, list) or len(milestones) != 4 or not all(
+        isinstance(step, dict) and isinstance(step.get("actions"), list) for step in milestones
+    ):
+        raise ValueError("Incomplete career roadmap")
     roadmap["workflow"] = "langgraph_career_roadmap"
     roadmap["gap_analysis"] = state["gap_analysis"]
     return {"roadmap": roadmap}
@@ -152,15 +157,5 @@ async def generate_career_roadmap(target_role: str, user_data: dict, jd_text: st
             }
         )
         return final_state["roadmap"]
-    except Exception as e:
-        print(f"Career Roadmap Error: {e}")
-        return {
-            "target_role": target_role,
-            "summary": "We couldn't generate a roadmap at this time.",
-            "focus_areas": [],
-            "milestones": [],
-            "project_recommendations": [],
-            "resume_updates": [],
-            "github_updates": [],
-            "interview_prep": ["Try again later."],
-        }
+    except Exception as exc:
+        raise RuntimeError("Analysis failed. Please try again later.") from exc

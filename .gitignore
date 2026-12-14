@@ -28,3 +28,6 @@ backend/test_gemini.py
 # Outputs
 outputs/
 
+.vercel
+.env*
+!.env.example

@@ -6,7 +6,7 @@ import Footer from "../components/landing/Footer";
 
 const tips = [
   {
-    icon: <FileText size={20} />, color: "#555555", title: "Resume Optimization",
+    icon: <FileText size={20} />, color: "var(--accent-secondary)", title: "Resume Optimization",
     items: [
       "Use action verbs: Built, Designed, Implemented — not 'Responsible for'",
       "Quantify impact: 'Improved load time by 40%' beats 'Optimized performance'",
@@ -16,7 +16,7 @@ const tips = [
     ],
   },
   {
-    icon: <Code size={20} />, color: "#2e2e2e", title: "Technical Skills",
+    icon: <Code size={20} />, color: "var(--accent-primary)", title: "Technical Skills",
     items: [
       "Master one language deeply before learning many — depth beats breadth",
       "Build full-stack projects that solve real problems, not tutorial clones",
@@ -26,7 +26,7 @@ const tips = [
     ],
   },
   {
-    icon: <Users size={20} />, color: "#333333", title: "Interview Preparation",
+    icon: <Users size={20} />, color: "var(--accent-primary)", title: "Interview Preparation",
     items: [
       "Use the STAR method for behavioral questions (Situation, Task, Action, Result)",
       "Think out loud during coding interviews — communication matters as much as code",
@@ -36,7 +36,7 @@ const tips = [
     ],
   },
   {
-    icon: <Briefcase size={20} />, color: "#facc15", title: "Job Search Strategy",
+    icon: <Briefcase size={20} />, color: "var(--ochre)", title: "Job Search Strategy",
     items: [
       "Apply early — many internship programs fill positions on a rolling basis",
       "Target 20–30 quality applications over 100 generic ones",
@@ -46,7 +46,7 @@ const tips = [
     ],
   },
   {
-    icon: <GraduationCap size={20} />, color: "#22c55e", title: "Skill Development",
+    icon: <GraduationCap size={20} />, color: "var(--success)", title: "Skill Development",
     items: [
       "Learn by building — tutorials are starting points, not destinations",
       "Pick adjacent skills that complement your stack (e.g., Docker for backend devs)",
@@ -56,7 +56,7 @@ const tips = [
     ],
   },
   {
-    icon: <Rocket size={20} />, color: "#333333", title: "Standing Out",
+    icon: <Rocket size={20} />, color: "var(--accent-primary)", title: "Standing Out",
     items: [
       "Have a polished portfolio site — first impressions matter",
       "Create a strong GitHub profile with pinned repos and a professional README",
@@ -73,17 +73,17 @@ export default function CareerTips() {
       <Navbar />
       <div style={{ maxWidth: 900, margin: "0 auto", padding: "120px 24px 80px" }}>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          <Link to="/" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.875rem", color: "#2e2e2e", marginBottom: 32 }}>
+          <Link to="/" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.875rem", color: "var(--accent-primary)", marginBottom: 32 }}>
             <ArrowLeft size={14} /> Back to Home
           </Link>
 
           <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 8 }}>
             <div style={{ width: 48, height: 48, borderRadius: 12, background: "rgba(250,204,21,0.15)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Lightbulb size={24} style={{ color: "#facc15" }} />
+              <Lightbulb size={24} style={{ color: "var(--ochre)" }} />
             </div>
             <h1 style={{ fontSize: "2.25rem", fontWeight: 700 }}>Career Tips</h1>
           </div>
-          <p style={{ color: "#5a5a6b", fontSize: "1.125rem", marginBottom: 48, maxWidth: 600 }}>
+          <p style={{ color: "var(--foreground-muted)", fontSize: "1.125rem", marginBottom: 48, maxWidth: 600 }}>
             Actionable advice to help you land your dream internship and grow as a developer.
           </p>
 
@@ -99,7 +99,7 @@ export default function CareerTips() {
                   {tip.items.map((item, j) => (
                     <div key={j} style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
                       <div style={{ width: 6, height: 6, borderRadius: "50%", background: tip.color, marginTop: 7, flexShrink: 0 }} />
-                      <span style={{ fontSize: "0.875rem", color: "#373747", lineHeight: 1.6 }}>{item}</span>
+                      <span style={{ fontSize: "0.875rem", color: "var(--foreground)", lineHeight: 1.6 }}>{item}</span>
                     </div>
                   ))}
                 </div>

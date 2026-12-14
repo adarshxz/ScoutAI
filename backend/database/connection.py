@@ -1,31 +1,29 @@
-"""
-Database connection and session management using Supabase
-"""
+"""Request-scoped Supabase access using the caller's row-level permissions."""
 import os
-from supabase import create_client, Client
+from pathlib import Path
+
 from dotenv import load_dotenv
+from fastapi import Depends
+from fastapi.security import HTTPAuthorizationCredentials
+from postgrest import SyncPostgrestClient
 
-load_dotenv()
+from middleware.auth import security
 
-
-def get_supabase_client() -> Client:
-    """Create and return a Supabase client instance"""
-    url = os.getenv("SUPABASE_URL", "")
-    key = os.getenv("SUPABASE_SERVICE_KEY", "")
-
-    if not url or not key:
-        raise ValueError("SUPABASE_URL and SUPABASE_SERVICE_KEY must be set")
-
-    return create_client(url, key)
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 
-# Singleton client for reuse
-supabase: Client = None
+def get_supabase_client(token: str) -> SyncPostgrestClient:
+    url = os.environ["SUPABASE_URL"].rstrip("/")
+    return SyncPostgrestClient(
+        f"{url}/rest/v1",
+        headers={
+            "apikey": os.environ["SUPABASE_ANON_KEY"],
+            "Authorization": f"Bearer {token}",
+        },
+        timeout=15,
+    )
 
 
-def get_db() -> Client:
-    """Get or create the Supabase client singleton"""
-    global supabase
-    if supabase is None:
-        supabase = get_supabase_client()
-    return supabase
+def get_db(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    with get_supabase_client(credentials.credentials) as db:
+        yield db

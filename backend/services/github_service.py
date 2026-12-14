@@ -4,13 +4,14 @@ Fetches and analyzes a candidate's GitHub repositories, calculates an activity s
 and uses Groq AI to evaluate their code quality and technical stack.
 """
 import os
-import asyncio
-import json
+import re
+import time
+from ai.json_utils import extract_json
 import httpx
-from typing import Dict, Any, List
+from typing import Dict, Any
 from dotenv import load_dotenv
 
-from ai.groq_client import generate_text
+from ai.groq_client import generate_text_async
 
 load_dotenv()
 
@@ -40,10 +41,39 @@ RESPONSE FORMAT (STRICT JSON ONLY):
 }}
 """
 
+# Simple in-memory cache for fetched GitHub profiles (TTL: 1 hour)
+_PROFILE_CACHE: Dict[str, Any] = {}
+CACHE_TTL_SECONDS = 3600
+
+
+def clean_github_username(raw_username: str) -> str:
+    """Clean GitHub username input by removing @ or full URLs"""
+    if not raw_username:
+        return ""
+    cleaned = raw_username.strip()
+    if "github.com/" in cleaned:
+        cleaned = cleaned.split("github.com/")[-1].split("?")[0].split("#")[0].strip("/")
+    cleaned = cleaned.lstrip("@").strip()
+    if not re.fullmatch(r"[a-zA-Z0-9-]{1,39}", cleaned):
+        raise ValueError("Enter a GitHub username or profile URL")
+    return cleaned
+
+
 async def fetch_github_profile(username: str) -> Dict[str, Any]:
     """
-    Fetch public repositories and profile stats for a GitHub user
+    Fetch public repositories and profile stats for a GitHub user with caching
     """
+    cleaned_name = clean_github_username(username)
+    if not cleaned_name:
+        raise ValueError("GitHub username cannot be empty")
+
+    # Check cache
+    now = time.time()
+    if cleaned_name in _PROFILE_CACHE:
+        cached_item = _PROFILE_CACHE[cleaned_name]
+        if now - cached_item["timestamp"] < CACHE_TTL_SECONDS:
+            return cached_item["data"]
+
     headers = {
         "Accept": "application/vnd.github.v3+json",
         "User-Agent": "ScoutAI-App"
@@ -52,23 +82,19 @@ async def fetch_github_profile(username: str) -> Dict[str, Any]:
     if token:
         headers["Authorization"] = f"token {token}"
     
-    # We will use httpx for async HTTP requests
     async with httpx.AsyncClient(timeout=30.0) as client:
-        # Fetch user general details
-        user_url = f"https://api.github.com/users/{username}"
+        user_url = f"https://api.github.com/users/{cleaned_name}"
         user_res = await client.get(user_url, headers=headers)
         
+        # If token is invalid/expired (401), fallback to unauthenticated public request
+        if user_res.status_code == 401 and "Authorization" in headers:
+            del headers["Authorization"]
+            user_res = await client.get(user_url, headers=headers)
+
         if user_res.status_code == 404:
-            raise ValueError(f"GitHub user not found: {username}")
-        elif user_res.status_code == 403:
-            # Rate limit exceeded
-            remaining = user_res.headers.get("x-ratelimit-remaining", "?")
-            reset_time = user_res.headers.get("x-ratelimit-reset", "?")
-            print(f"GitHub API rate limit hit. Remaining: {remaining}, Reset: {reset_time}")
-            raise RuntimeError(
-                "GitHub API rate limit exceeded. Please try again in a few minutes, "
-                "or add a GITHUB_TOKEN to the backend .env file for higher limits."
-            )
+            raise ValueError(f"GitHub user not found: {cleaned_name}")
+        if user_res.status_code in (403, 429):
+            raise RuntimeError("GitHub access denied or rate limit reached. Please retry later.")
         elif user_res.status_code != 200:
             print(f"GitHub API error: {user_res.status_code} - {user_res.text}")
             raise RuntimeError(f"GitHub API returned status {user_res.status_code}")
@@ -76,14 +102,38 @@ async def fetch_github_profile(username: str) -> Dict[str, Any]:
         user_data = user_res.json()
         
         # Fetch public repositories
-        repos_url = f"https://api.github.com/users/{username}/repos?per_page=100&sort=updated"
+        repos_url = f"https://api.github.com/users/{cleaned_name}/repos?per_page=100&sort=updated"
         repos_res = await client.get(repos_url, headers=headers)
-        repos_data = repos_res.json() if repos_res.status_code == 200 else []
-        
-        return {
+        if repos_res.status_code == 401 and "Authorization" in headers:
+            del headers["Authorization"]
+            repos_res = await client.get(repos_url, headers=headers)
+        if repos_res.status_code in (403, 429):
+            raise RuntimeError("GitHub access denied or rate limit reached. Please retry later.")
+        if repos_res.status_code != 200:
+            raise RuntimeError("GitHub repositories could not be retrieved.")
+        repos_data = repos_res.json()
+
+        # GitHub search counts indexed public commits on default branches.
+        commits = None
+        try:
+            search = await client.get(
+                "https://api.github.com/search/commits",
+                params={"q": f"author:{cleaned_name}", "per_page": 1},
+                headers=headers,
+                timeout=6,
+            )
+            if search.is_success and not search.json().get("incomplete_results"):
+                commits = search.json().get("total_count")
+        except httpx.HTTPError:
+            pass  # Commit search has a separate quota from repository access.
+
+        result_data = {
+            "commits": commits,
             "profile": user_data,
             "repos": repos_data
         }
+        _PROFILE_CACHE[cleaned_name] = {"timestamp": now, "data": result_data}
+        return result_data
 
 async def analyze_github_profile(username: str) -> Dict[str, Any]:
     """
@@ -94,7 +144,7 @@ async def analyze_github_profile(username: str) -> Dict[str, Any]:
         repos = data["repos"]
         profile = data["profile"]
         
-        total_repos = len(repos)
+        total_repos = profile.get("public_repos", len(repos))
         
         # 1. Analyze Languages & Stars
         lang_counts = {}
@@ -133,11 +183,8 @@ async def analyze_github_profile(username: str) -> Dict[str, Any]:
             languages_pct = {k: round((v / total_valid_langs) * 100, 1) for k, v in lang_counts.items()}
             
         # 2. Activity Score Calculation (0 - 100)
-        # Base: Number of original repositories (up to 40 pts)
         repo_points = min(total_repos * 4, 40)
-        # Stars: Recognition (up to 30 pts)
         star_points = min(total_stars * 5, 30)
-        # Forks & Social: Collaboration (up to 30 pts)
         fork_points = min((total_forks * 10) + (profile.get("followers", 0) * 2), 30)
         
         activity_score = round(repo_points + star_points + fork_points, 1)
@@ -150,33 +197,16 @@ async def analyze_github_profile(username: str) -> Dict[str, Any]:
             top_repos=str([{ "name": r["name"], "desc": r["description"] } for r in top_repos])
         )
         
-        ai_insights = None
-        max_retries = 3
-        for attempt in range(max_retries):
-            try:
-                text_response = generate_text(prompt)
-                
-                # Clean potential markdown JSON fencing
-                if "```json" in text_response:
-                    text_response = text_response.split("```json")[1].split("```")[0].strip()
-                elif "```" in text_response:
-                    text_response = text_response.split("```")[1].split("```")[0].strip()
-                    
-                ai_insights = json.loads(text_response)
-                break  # Success, exit retry loop
-            except Exception as ai_err:
-                err_str = str(ai_err)
-                if "429" in err_str and attempt < max_retries - 1:
-                    wait_time = 20 * (attempt + 1)  # 20s, 40s
-                    print(f"Groq rate limited (attempt {attempt + 1}/{max_retries}). Retrying in {wait_time}s...")
-                    await asyncio.sleep(wait_time)
-                else:
-                    raise ai_err
-        
+        ai_insights = extract_json(await generate_text_async(prompt, structured=True))
+        if not ai_insights.get("tech_stack_summary") or not all(
+            isinstance(ai_insights.get(field), list) for field in ("strengths", "areas_to_improve")
+        ):
+            raise RuntimeError("Incomplete GitHub analysis. Please retry.")
+
         return {
             "github_username": username,
             "total_repos": total_repos,
-            "total_commits": profile.get("public_gists", 0) + (total_repos * 15), # Mock commit estimate for speed
+            "total_commits": data["commits"],
             "languages": languages_pct,
             "top_repos": top_repos,
             "activity_score": activity_score,
@@ -184,11 +214,13 @@ async def analyze_github_profile(username: str) -> Dict[str, Any]:
         }
         
     except ValueError as e:
-        # GitHub user not found
-        print(f"GitHub Analysis Error (User Not Found): {e}")
-        raise
+        if "user not found" in str(e).lower():
+            print(f"GitHub Analysis Error (User Not Found): {e}")
+            raise
+        else:
+            print(f"GitHub Analysis Error (Value Exception): {e}")
+            raise RuntimeError(f"GitHub analysis failed: {str(e)}")
     except RuntimeError as e:
-        # Rate limit or API errors
         print(f"GitHub Analysis Error (API): {e}")
         raise
     except Exception as e:

@@ -1,10 +1,10 @@
 """
 AI Resume Analysis service using Groq
 """
-import json
+from ai.json_utils import extract_json
 from dotenv import load_dotenv
 
-from ai.groq_client import generate_text
+from ai.groq_client import generate_text_async
 
 load_dotenv()
 
@@ -49,35 +49,11 @@ async def analyze_resume_with_ai(resume_text: str):
     """
     Send resume text to Groq for structured analysis
     """
-    try:
-        prompt = RESUME_ANALYSIS_PROMPT.format(resume_text=resume_text[:10000]) # Limit text
-        text_response = generate_text(prompt)
-
-        # Cleanup potential markdown code blocks
-        if "```json" in text_response:
-            text_response = text_response.split("```json")[1].split("```")[0].strip()
-        elif "```" in text_response:
-            text_response = text_response.split("```")[1].split("```")[0].strip()
-            
-        return json.loads(text_response)
-    except Exception as e:
-        print(f"Groq Analysis Error: {e}")
-        # Return fallback mock data for testing if AI fails
-        return {
-            "ats_score": 65,
-            "readability_score": "Medium",
-            "grammar_score": "80/100",
-            "percentile": 50,
-            "role_type": "Software Developer",
-            "strengths": ["Clear technical section", "Consistent formatting"],
-            "weaknesses": ["Lack of quantifiable metrics", "Weak summary"],
-            "missing_skills": ["Docker", "Kubernetes", "TypeScript"],
-            "detailed_analysis": {
-                "executive_summary": "This resume demonstrates a solid foundation in web development with a clear structure. However, it lacks the quantifiable impact and advanced tooling required to stand out for competitive Tier-1 internships.",
-                "pros_analysis": "The layout is highly readable and effectively categorizes technical skills, making it easy for an ATS or recruiter to parse. The choice of technologies aligns well with modern full-stack requirements, and the education section is appropriately placed.",
-                "cons_analysis": "The bullet points focus too heavily on tasks rather than achievements. Without metrics (e.g., 'improved by X%'), the actual impact of the projects remains ambiguous. Additionally, the summary section feels generic and fails to convey a unique personal brand or specific career objective."
-            },
-            "bullet_fixes": [
-                { "before": "Made a website using React", "after": "Developed and deployed a high-performance React application improving user engagement by 20%" }
-            ]
-        }
+    prompt = RESUME_ANALYSIS_PROMPT.format(resume_text=resume_text[:10000])
+    result = extract_json(await generate_text_async(prompt, structured=True))
+    if not isinstance(result, dict) or not isinstance(result.get("ats_score"), (int, float)):
+        raise ValueError("Incomplete resume analysis")
+    if not 0 <= result["ats_score"] <= 100:
+        raise ValueError("Invalid ATS score")
+    result["ats_score"] = round(result["ats_score"])
+    return result

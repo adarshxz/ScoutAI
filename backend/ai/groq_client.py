@@ -1,12 +1,17 @@
-"""
-Shared Groq client helpers for ScoutAI AI features.
-"""
+import json
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+from groq import AsyncGroq, APIError
 
-from groq import AsyncGroq, Groq
+env_path = Path(__file__).resolve().parent.parent / ".env"
+load_dotenv(dotenv_path=env_path)
 
-
-DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
+FALLBACK_MODELS = [
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+]
 
 
 def groq_model_name() -> str:
@@ -20,21 +25,28 @@ def _require_api_key() -> str:
     return api_key
 
 
-def generate_text(prompt: str, *, temperature: float = 0.2) -> str:
-    client = Groq(api_key=_require_api_key())
-    response = client.chat.completions.create(
-        model=groq_model_name(),
-        messages=[{"role": "user", "content": prompt}],
-        temperature=temperature,
-    )
-    return response.choices[0].message.content or ""
+async def generate_text_async(prompt: str, *, temperature: float = 0.2, structured: bool = False) -> str:
+    models = dict.fromkeys([groq_model_name(), *FALLBACK_MODELS])
+    async with AsyncGroq(api_key=_require_api_key(), timeout=25, max_retries=0) as client:
+        for model in models:
+            try:
+                response = await client.chat.completions.create(
+                    model=model,
+                    messages=[{"role": "user", "content": prompt}],
+                    temperature=temperature,
+                    max_tokens=4096,
+                    response_format={"type": "json_object" if structured else "text"},
+                )
+            except APIError:
+                continue
+            choice = response.choices[0]
+            if choice.finish_reason == "stop" and choice.message.content:
+                if structured:
+                    try:
+                        if not isinstance(json.loads(choice.message.content), dict):
+                            continue
+                    except json.JSONDecodeError:
+                        continue
+                return choice.message.content
 
-
-async def generate_text_async(prompt: str, *, temperature: float = 0.2) -> str:
-    client = AsyncGroq(api_key=_require_api_key())
-    response = await client.chat.completions.create(
-        model=groq_model_name(),
-        messages=[{"role": "user", "content": prompt}],
-        temperature=temperature,
-    )
-    return response.choices[0].message.content or ""
+    raise RuntimeError("AI analysis is unavailable. Please try again later.")

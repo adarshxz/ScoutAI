@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -20,20 +21,22 @@ export default function GithubAnalyzer() {
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisStep, setAnalysisStep] = useState(0);
   const [error, setError] = useState("");
-  const [result, setResult] = useState(null);
+  const { state } = useLocation();
+  const [result, setResult] = useState(state?.result ?? null);
 
   const steps = [
     "Establishing secure handshake with GitHub API...",
     "Retrieving repository profile and metadata...",
     "Scanning language distributions & stargazers...",
     "Calculating portfolio activity score...",
-    "Consulting Gemini AI Career Intelligence Engine...",
+    "Consulting the AI Career Intelligence Engine...",
     "Finalizing code quality and level assessments..."
   ];
 
   useEffect(() => {
     const fetchExistingAnalysis = async () => {
       try {
+        if (state?.result) return;
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
           const { data, error } = await supabase
@@ -64,7 +67,7 @@ export default function GithubAnalyzer() {
       }
     };
     fetchExistingAnalysis();
-  }, []);
+  }, [state]);
 
   useEffect(() => {
     let timer;
@@ -75,11 +78,9 @@ export default function GithubAnalyzer() {
           return prev;
         });
       }, 3000);
-    } else {
-      setAnalysisStep(0);
     }
     return () => clearInterval(timer);
-  }, [analyzing]);
+  }, [analyzing, steps.length]);
 
   const handleAnalyze = async () => {
     if (!username.trim()) return;
@@ -102,17 +103,17 @@ export default function GithubAnalyzer() {
 
   const getLevelBadgeColor = (level) => {
     switch (level?.toLowerCase()) {
-      case "senior": return "rgba(0, 0, 0,0.06)";
-      case "mid-level": return "rgba(0, 0, 0,0.06)";
+      case "senior": return "rgba(19, 64, 51,0.06)";
+      case "mid-level": return "rgba(19, 64, 51,0.06)";
       default: return "rgba(34,197,94,0.15)";
     }
   };
 
   const getLevelTextColor = (level) => {
     switch (level?.toLowerCase()) {
-      case "senior": return "#333333";
-      case "mid-level": return "#555555";
-      default: return "#4ade80";
+      case "senior": return "var(--accent-primary)";
+      case "mid-level": return "var(--accent-secondary)";
+      default: return "var(--success)";
     }
   };
 
@@ -129,7 +130,7 @@ export default function GithubAnalyzer() {
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
         <div>
           <h1 style={{ fontSize: "1.875rem", fontWeight: 700, marginBottom: 4 }}>GitHub Portfolio Analyzer</h1>
-          <p style={{ color: "#5a5a6b" }}>Transform your public repositories into structured AI career intelligence</p>
+          <p style={{ color: "var(--foreground-muted)" }}>Transform your public repositories into structured AI career intelligence</p>
         </div>
         {result && !analyzing && (
           <button onClick={() => { setResult(null); setUsername(""); }} className="btn-secondary" style={{ fontSize: "0.875rem" }}>
@@ -148,11 +149,11 @@ export default function GithubAnalyzer() {
             className="glass-card" 
             style={{ padding: 48, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", maxWidth: 640, margin: "0 auto", width: "100%" }}
           >
-            <div style={{ width: 80, height: 80, borderRadius: 16, background: "rgba(0, 0, 0,0.06)", border: "1px solid rgba(0, 0, 0,0.1)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 24 }}>
-              <GithubIcon size={36} style={{ color: "#2e2e2e" }} />
+            <div style={{ width: 80, height: 80, borderRadius: 16, background: "rgba(19, 64, 51,0.06)", border: "1px solid rgba(19, 64, 51,0.1)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 24 }}>
+              <GithubIcon size={36} style={{ color: "var(--accent-primary)" }} />
             </div>
             <h2 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: 8 }}>Connect Your GitHub</h2>
-            <p style={{ fontSize: "0.875rem", color: "#5a5a6b", marginBottom: 32, maxWidth: 380 }}>
+            <p style={{ fontSize: "0.875rem", color: "var(--foreground-muted)", marginBottom: 32, maxWidth: 380 }}>
               Enter your public GitHub username. We will analyze your repositories, commits, and languages to assess your tech stack.
             </p>
             <div style={{ display: "flex", gap: 12, width: "100%", maxWidth: 400 }}>
@@ -175,7 +176,7 @@ export default function GithubAnalyzer() {
               </button>
             </div>
             {error && (
-              <p style={{ marginTop: 24, fontSize: "0.875rem", color: "#f87171", display: "flex", alignItems: "center", gap: 8 }}>
+              <p style={{ marginTop: 24, fontSize: "0.875rem", color: "var(--error)", display: "flex", alignItems: "center", gap: 8 }}>
                 <AlertCircle size={16} /> {error}
               </p>
             )}
@@ -193,21 +194,21 @@ export default function GithubAnalyzer() {
             <h2 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: 16 }}>Running AI Portfolio Analysis</h2>
             
             {/* Terminal Mock Progress */}
-            <div style={{ width: "100%", background: "rgba(255, 255, 255, 0.2)", border: "1px solid rgba(0, 0, 0, 0.05)", borderRadius: 12, padding: 16, textAlign: "left", fontFamily: "monospace", fontSize: "0.75rem", color: "#2e2e2e", minHeight: 120, display: "flex", flexDirection: "column", gap: 8, overflow: "hidden" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#8e8ea8" }}>
+            <div style={{ width: "100%", background: "rgba(255, 255, 255, 0.2)", border: "1px solid rgba(19, 64, 51, 0.05)", borderRadius: 12, padding: 16, textAlign: "left", fontFamily: "monospace", fontSize: "0.75rem", color: "var(--accent-primary)", minHeight: 120, display: "flex", flexDirection: "column", gap: 8, overflow: "hidden" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--foreground-subtle)" }}>
                 <Terminal size={12} /> scout_ai_github_agent.sh --run
               </div>
               {steps.slice(0, analysisStep + 1).map((step, idx) => (
-                <div key={idx} style={{ display: "flex", gap: 8, color: idx === analysisStep ? "#555555" : "#5a5a6b" }}>
+                <div key={idx} style={{ display: "flex", gap: 8, color: idx === analysisStep ? "var(--accent-secondary)" : "var(--foreground-muted)" }}>
                   <span>{idx === analysisStep ? "❯" : "✓"}</span>
                   <span style={{ flex: 1 }}>{step}</span>
-                  {idx < analysisStep && <span style={{ color: "#22c55e" }}>[DONE]</span>}
-                  {idx === analysisStep && <span className="animate-pulse" style={{ color: "#facc15" }}>[RUNNING]</span>}
+                  {idx < analysisStep && <span style={{ color: "var(--success)" }}>[DONE]</span>}
+                  {idx === analysisStep && <span className="animate-pulse" style={{ color: "var(--ochre)" }}>[RUNNING]</span>}
                 </div>
               ))}
             </div>
             
-            <p style={{ marginTop: 24, fontSize: "0.75rem", color: "#8e8ea8" }}>
+            <p style={{ marginTop: 24, fontSize: "0.75rem", color: "var(--foreground-subtle)" }}>
               This might take a moment as our agent crawls repository trees and structures LLM prompts.
             </p>
           </motion.div>
@@ -224,7 +225,7 @@ export default function GithubAnalyzer() {
               <div className="glass-card" style={{ padding: 24, display: "flex", alignItems: "center", gap: 20 }}>
                 <div style={{ position: "relative", width: 80, height: 80, flexShrink: 0 }}>
                   <svg style={{ width: 80, height: 80, transform: "rotate(-90deg)" }} viewBox="0 0 120 120">
-                    <circle cx="60" cy="60" r="50" stroke="rgba(0, 0, 0,0.06)" strokeWidth="8" fill="none" />
+                    <circle cx="60" cy="60" r="50" stroke="rgba(19, 64, 51,0.06)" strokeWidth="8" fill="none" />
                     <motion.circle 
                       initial={{ strokeDashoffset: 314 }} 
                       animate={{ strokeDashoffset: 314 - (314 * result.activity_score) / 100 }} 
@@ -234,14 +235,14 @@ export default function GithubAnalyzer() {
                     />
                     <defs>
                       <linearGradient id="gitGrad" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#2e2e2e" />
+                        <stop offset="0%" stopColor="var(--accent-primary)" />
                         <stop offset="100%" stopColor="#e0e0e0" />
                       </linearGradient>
                     </defs>
                   </svg>
                   <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column" }}>
-                    <span style={{ fontSize: "1.25rem", fontWeight: 700, color: "#000000" }}>{result.activity_score}</span>
-                    <span style={{ fontSize: 7, color: "#5a5a6b", textTransform: "uppercase", fontWeight: 700 }}>Activity</span>
+                    <span style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--pine)" }}>{result.activity_score}</span>
+                    <span style={{ fontSize: 7, color: "var(--foreground-muted)", textTransform: "uppercase", fontWeight: 700 }}>Activity</span>
                   </div>
                 </div>
                 <div>
@@ -252,7 +253,7 @@ export default function GithubAnalyzer() {
                     <span style={{ padding: "4px 8px", background: getLevelBadgeColor(result.analysis.estimated_level), color: getLevelTextColor(result.analysis.estimated_level), borderRadius: 6, fontSize: "0.625rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
                       {result.analysis.estimated_level}
                     </span>
-                    <span style={{ padding: "4px 8px", background: "rgba(0, 0, 0,0.03)", border: "1px solid rgba(0, 0, 0,0.06)", color: "#5a5a6b", borderRadius: 6, fontSize: "0.625rem", fontWeight: 600 }}>
+                    <span style={{ padding: "4px 8px", background: "rgba(19, 64, 51,0.03)", border: "1px solid rgba(19, 64, 51,0.06)", color: "var(--foreground-muted)", borderRadius: 6, fontSize: "0.625rem", fontWeight: 600 }}>
                       Level Assessment
                     </span>
                   </div>
@@ -261,17 +262,17 @@ export default function GithubAnalyzer() {
 
               {/* Stats Card Repos */}
               <div className="glass-card" style={{ padding: 24, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                <span style={{ fontSize: "0.75rem", color: "#5a5a6b", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>Public Repositories</span>
-                <span style={{ fontSize: "1.875rem", fontWeight: 700, color: "#000000", display: "flex", alignItems: "center", gap: 8 }}>
-                  <BookOpen size={24} style={{ color: "#2e2e2e" }} /> {result.total_repos}
+                <span style={{ fontSize: "0.75rem", color: "var(--foreground-muted)", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>Public Repositories</span>
+                <span style={{ fontSize: "1.875rem", fontWeight: 700, color: "var(--pine)", display: "flex", alignItems: "center", gap: 8 }}>
+                  <BookOpen size={24} style={{ color: "var(--accent-primary)" }} /> {result.total_repos}
                 </span>
               </div>
 
               {/* Stats Card Commits */}
               <div className="glass-card" style={{ padding: 24, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                <span style={{ fontSize: "0.75rem", color: "#5a5a6b", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>Commit Activity</span>
-                <span style={{ fontSize: "1.875rem", fontWeight: 700, color: "#000000", display: "flex", alignItems: "center", gap: 8 }}>
-                  <Cpu size={24} style={{ color: "#2e2e2e" }} /> ~{result.total_commits}
+                <span style={{ fontSize: "0.75rem", color: "var(--foreground-muted)", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>Indexed public commits</span>
+                <span style={{ fontSize: "1.875rem", fontWeight: 700, color: "var(--pine)", display: "flex", alignItems: "center", gap: 8 }}>
+                  <Cpu size={24} style={{ color: "var(--accent-primary)" }} /> {result.total_commits ?? "Unavailable"}
                 </span>
               </div>
             </div>
@@ -281,22 +282,22 @@ export default function GithubAnalyzer() {
               {/* Left Column: Languages */}
               <div className="glass-card" style={{ padding: 32 }}>
                 <h3 style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: 24, display: "flex", alignItems: "center", gap: 8 }}>
-                  <Code size={20} style={{ color: "#2e2e2e" }} /> Language Diversity
+                  <Code size={20} style={{ color: "var(--accent-primary)" }} /> Language Diversity
                 </h3>
                 <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                   {Object.entries(result.languages).map(([lang, pct]) => (
                     <div key={lang}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", marginBottom: 8 }}>
-                        <span style={{ color: "#373747", fontWeight: 600 }}>{lang}</span>
-                        <span style={{ color: "#5a5a6b" }}>{pct}%</span>
+                        <span style={{ color: "var(--foreground)", fontWeight: 600 }}>{lang}</span>
+                        <span style={{ color: "var(--foreground-muted)" }}>{pct}%</span>
                       </div>
-                      <div style={{ height: 6, background: "rgba(0, 0, 0,0.04)", borderRadius: 9999, overflow: "hidden" }}>
-                        <div style={{ height: "100%", background: "linear-gradient(90deg, #2e2e2e, #e0e0e0)", width: `${pct}%`, borderRadius: 9999 }} />
+                      <div style={{ height: 6, background: "rgba(19, 64, 51,0.04)", borderRadius: 9999, overflow: "hidden" }}>
+                        <div style={{ height: "100%", background: "linear-gradient(90deg, var(--accent-primary), #e0e0e0)", width: `${pct}%`, borderRadius: 9999 }} />
                       </div>
                     </div>
                   ))}
                   {Object.keys(result.languages).length === 0 && (
-                    <p style={{ fontSize: "0.75rem", color: "#8e8ea8" }}>No public languages identified.</p>
+                    <p style={{ fontSize: "0.75rem", color: "var(--foreground-subtle)" }}>No public languages identified.</p>
                   )}
                 </div>
               </div>
@@ -306,30 +307,30 @@ export default function GithubAnalyzer() {
                 {/* Insights Summary Card */}
                 <div className="glass-card" style={{ padding: 32 }}>
                   <h3 style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
-                    <Sparkles size={20} style={{ color: "#facc15" }} /> AI Portfolio Insights
+                    <Sparkles size={20} style={{ color: "var(--ochre)" }} /> AI Portfolio Insights
                   </h3>
-                  <p style={{ fontSize: "0.875rem", color: "#373747", lineHeight: 1.625, marginBottom: 24 }}>
+                  <p style={{ fontSize: "0.875rem", color: "var(--foreground)", lineHeight: 1.625, marginBottom: 24 }}>
                     {result.analysis.tech_stack_summary}
                   </p>
 
                   <div style={{ gap: 24 }} className="responsive-grid-2">
                     <div>
-                      <h4 style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#4ade80", marginBottom: 12 }}>Strengths</h4>
+                      <h4 style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--success)", marginBottom: 12 }}>Strengths</h4>
                       <ul style={{ listStyle: "none", padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
                         {result.analysis.strengths.map((str, idx) => (
-                          <li key={idx} style={{ display: "flex", gap: 8, fontSize: "0.75rem", color: "#5a5a6b", lineHeight: 1.5 }}>
-                            <CheckCircle2 size={14} style={{ color: "#22c55e", flexShrink: 0, marginTop: 1 }} />
+                          <li key={idx} style={{ display: "flex", gap: 8, fontSize: "0.75rem", color: "var(--foreground-muted)", lineHeight: 1.5 }}>
+                            <CheckCircle2 size={14} style={{ color: "var(--success)", flexShrink: 0, marginTop: 1 }} />
                             <span>{str}</span>
                           </li>
                         ))}
                       </ul>
                     </div>
                     <div>
-                      <h4 style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#333333", marginBottom: 12 }}>Areas to Improve</h4>
+                      <h4 style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--accent-primary)", marginBottom: 12 }}>Areas to Improve</h4>
                       <ul style={{ listStyle: "none", padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
                         {result.analysis.areas_to_improve.map((arr, idx) => (
-                          <li key={idx} style={{ display: "flex", gap: 8, fontSize: "0.75rem", color: "#5a5a6b", lineHeight: 1.5 }}>
-                            <div style={{ width: 4, height: 4, borderRadius: "50%", background: "#5a5a6b", flexShrink: 0, marginTop: 6 }} />
+                          <li key={idx} style={{ display: "flex", gap: 8, fontSize: "0.75rem", color: "var(--foreground-muted)", lineHeight: 1.5 }}>
+                            <div style={{ width: 4, height: 4, borderRadius: "50%", background: "var(--foreground-muted)", flexShrink: 0, marginTop: 6 }} />
                             <span>{arr}</span>
                           </li>
                         ))}
@@ -340,12 +341,12 @@ export default function GithubAnalyzer() {
 
                 {/* Best Project Highlight */}
                 {result.analysis.project_highlight && (
-                  <div className="glass-card" style={{ padding: 24, background: "linear-gradient(135deg, rgba(0, 0, 0,0.03), rgba(0, 0, 0,0.03))", borderColor: "rgba(0, 0, 0,0.1)" }}>
+                  <div className="glass-card" style={{ padding: 24, background: "linear-gradient(135deg, rgba(19, 64, 51,0.03), rgba(19, 64, 51,0.03))", borderColor: "rgba(19, 64, 51,0.1)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                      <User size={16} style={{ color: "#2e2e2e" }} />
+                      <User size={16} style={{ color: "var(--accent-primary)" }} />
                       <h4 style={{ fontSize: "0.875rem", fontWeight: 700 }}>Featured Project Highlight</h4>
                     </div>
-                    <p style={{ fontSize: "0.75rem", color: "#5a5a6b", lineHeight: 1.6, fontStyle: "italic" }}>
+                    <p style={{ fontSize: "0.75rem", color: "var(--foreground-muted)", lineHeight: 1.6, fontStyle: "italic" }}>
                       &ldquo;{result.analysis.project_highlight}&rdquo;
                     </p>
                   </div>
@@ -366,19 +367,19 @@ export default function GithubAnalyzer() {
                     onMouseLeave={(e) => e.currentTarget.style.transform = "none"}
                   >
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-                      <span style={{ fontSize: "0.875rem", fontWeight: 700, color: "#000000", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      <span style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--pine)", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {repo.name}
                       </span>
                       {repo.url && (
-                        <a href={repo.url} target="_blank" rel="noreferrer" style={{ color: "#2e2e2e", fontSize: "0.6875rem", fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
+                        <a href={repo.url} target="_blank" rel="noreferrer" style={{ color: "var(--accent-primary)", fontSize: "0.6875rem", fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
                           View <GithubIcon size={12} />
                         </a>
                       )}
                     </div>
-                    <p style={{ fontSize: "0.75rem", color: "#5a5a6b", flex: 1, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                    <p style={{ fontSize: "0.75rem", color: "var(--foreground-muted)", flex: 1, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                       {repo.description}
                     </p>
-                    <div style={{ display: "flex", gap: 16, fontSize: "0.6875rem", color: "#8e8ea8", paddingTop: 16, borderTop: "1px solid rgba(0, 0, 0,0.04)", marginTop: 12 }}>
+                    <div style={{ display: "flex", gap: 16, fontSize: "0.6875rem", color: "var(--foreground-subtle)", paddingTop: 16, borderTop: "1px solid rgba(19, 64, 51,0.04)", marginTop: 12 }}>
                       <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
                         <Star size={12} /> {repo.stars} {repo.stars === 1 ? "star" : "stars"}
                       </span>

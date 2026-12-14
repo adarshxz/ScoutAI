@@ -2,12 +2,19 @@ import asyncio
 import os
 from dotenv import load_dotenv
 load_dotenv()
-from database.connection import get_db
+from database.connection import get_supabase_client
 from ai.matcher import calculate_match_score
 
 async def test():
-    db = get_db()
-    # Find any user ID
+    token = os.environ.get("SUPABASE_ACCESS_TOKEN")
+    if not token:
+        raise RuntimeError("Set SUPABASE_ACCESS_TOKEN to a signed-in test user's access token")
+    with get_supabase_client(token) as db:
+        await run_match(db)
+
+
+async def run_match(db):
+    # Row-level security restricts this lookup to the signed-in user.
     user_res = db.table("profiles").select("user_id").limit(1).execute()
     if not user_res.data:
         print("No users found")
@@ -43,4 +50,5 @@ async def test():
     res = await calculate_match_score(jd_text, user_data)
     print("Result:", res)
 
-asyncio.run(test())
+if __name__ == "__main__":
+    asyncio.run(test())

@@ -1,0 +1,9 @@
+**/.env*
+.env*
+**/venv
+**/__pycache__
+**/node_modules
+**/dist
+**/.DS_Store
+backend/test_*.py
+outputs

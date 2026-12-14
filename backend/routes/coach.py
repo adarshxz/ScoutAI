@@ -22,7 +22,8 @@ class CoachChatRequest(BaseModel):
 @router.post("/chat")
 async def coach_chat(
     req: CoachChatRequest,
-    user: dict = Depends(get_current_user)
+    user: dict = Depends(get_current_user),
+    db=Depends(get_db),
 ):
     """
     1. Fetch user data for context
@@ -30,7 +31,6 @@ async def coach_chat(
     3. Return AI response
     """
     try:
-        db = get_db()
         user_id = user["id"]
 
         # 1. Fetch Context Safely

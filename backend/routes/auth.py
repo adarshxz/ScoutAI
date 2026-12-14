@@ -20,10 +20,9 @@ class UserProfile(BaseModel):
 
 
 @router.get("/me")
-async def get_me(user: dict = Depends(get_current_user)):
+async def get_me(user: dict = Depends(get_current_user), db=Depends(get_db)):
     """Get current authenticated user info"""
     try:
-        db = get_db()
         result = (
             db.table("profiles")
             .select("*")
@@ -47,13 +46,13 @@ async def get_me(user: dict = Depends(get_current_user)):
 async def register_profile(
     profile: UserProfile,
     user: dict = Depends(get_current_user),
+    db=Depends(get_db),
 ):
     """
     Create initial profile after Supabase signup.
     Called from frontend after successful registration.
     """
     try:
-        db = get_db()
 
         # Check if profile already exists
         existing = (

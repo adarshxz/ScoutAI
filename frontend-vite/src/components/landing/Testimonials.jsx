@@ -26,13 +26,13 @@ export default function Testimonials() {
       <div style={{ position: "relative", zIndex: 10, maxWidth: 1280, margin: "0 auto", padding: "0 24px" }}>
         <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}
           style={{ textAlign: "center", marginBottom: 64 }}>
-          <span style={{ display: "inline-block", fontSize: "0.75rem", color: "#555555", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", padding: "6px 16px", borderRadius: 9999, border: "1px solid rgba(0,0,0,0.08)", background: "rgba(0,0,0,0.02)", marginBottom: 16 }}>Testimonials</span>
+          <span style={{ display: "inline-block", fontSize: "0.75rem", color: "var(--accent-secondary)", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", padding: "6px 16px", borderRadius: 9999, border: "1px solid rgba(19,64,51,0.08)", background: "rgba(19,64,51,0.02)", marginBottom: 16 }}>Testimonials</span>
           <h2 style={{ fontSize: "clamp(1.875rem, 5vw, 3rem)", fontWeight: 700, marginTop: 12, marginBottom: 20 }}>
             Loved by <span className="gradient-text">Students Worldwide</span>
           </h2>
         </motion.div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: 24 }}>
           {testimonials.map((t, index) => (
             <motion.div
               key={t.name}
@@ -53,8 +53,8 @@ export default function Testimonials() {
                   transition: "transform 0.2s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.3s ease",
                   transformStyle: "preserve-3d",
                   boxShadow: tilt.idx === index
-                    ? "0 20px 50px rgba(0,0,0,0.08)"
-                    : "0 4px 12px rgba(0,0,0,0.02)",
+                    ? "0 20px 50px rgba(19,64,51,0.08)"
+                    : "0 4px 12px rgba(19,64,51,0.02)",
                 }}
               >
                 {/* Stars */}
@@ -67,18 +67,18 @@ export default function Testimonials() {
                 </div>
 
                 {/* Quote */}
-                <p style={{ color: "#373747", fontSize: "0.875rem", lineHeight: 1.625, marginBottom: 24, fontStyle: "italic", transform: "translateZ(15px)" }}>
+                <p style={{ color: "var(--foreground)", fontSize: "0.875rem", lineHeight: 1.625, marginBottom: 24, fontStyle: "italic", transform: "translateZ(15px)" }}>
                   &ldquo;{t.quote}&rdquo;
                 </p>
 
                 {/* Author */}
                 <div style={{ display: "flex", alignItems: "center", gap: 12, transform: "translateZ(20px)" }}>
-                  <div style={{ width: 40, height: 40, borderRadius: "50%", background: "linear-gradient(135deg, #000000, #555555)", display: "flex", alignItems: "center", justifyContent: "center", color: "#ffffff", fontSize: "0.875rem", fontWeight: 700, boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}>
+                  <div style={{ width: 40, height: 40, borderRadius: "50%", background: "linear-gradient(135deg, var(--pine), var(--accent-secondary))", display: "flex", alignItems: "center", justifyContent: "center", color: "#ffffff", fontSize: "0.875rem", fontWeight: 700, boxShadow: "0 4px 12px rgba(19,64,51,0.1)" }}>
                     {t.avatar}
                   </div>
                   <div>
-                    <div style={{ fontSize: "0.875rem", fontWeight: 600, color: "#000000" }}>{t.name}</div>
-                    <div style={{ fontSize: "0.75rem", color: "#8e8ea8" }}>{t.role}</div>
+                    <div style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--pine)" }}>{t.name}</div>
+                    <div style={{ fontSize: "0.75rem", color: "var(--foreground-subtle)" }}>{t.role}</div>
                   </div>
                 </div>
               </div>

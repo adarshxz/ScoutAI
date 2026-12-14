@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from typing import List, Optional
 from middleware.auth import get_current_user
 from database.connection import get_db
-from services.github_service import analyze_github_profile
+from services.github_service import analyze_github_profile, clean_github_username
 
 router = APIRouter()
 
@@ -47,11 +47,11 @@ class GithubAnalysisRequest(BaseModel):
     github_username: str
 
 
+@router.get("", include_in_schema=False)
 @router.get("/")
-async def get_profile(user: dict = Depends(get_current_user)):
-    """Get full user profile"""
+async def get_profile(user: dict = Depends(get_current_user), db=Depends(get_db)):
+    """Get full user profile, creating a default one if it doesn't exist yet."""
     try:
-        db = get_db()
         result = (
             db.table("profiles")
             .select("*")
@@ -59,16 +59,23 @@ async def get_profile(user: dict = Depends(get_current_user)):
             .execute()
         )
 
-        if not result.data:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Profile not found",
-            )
+        if result.data:
+            return {"profile": result.data[0]}
 
-        return {"profile": result.data[0]}
+        # If profile doesn't exist yet, auto-create a default profile row
+        new_profile = {
+            "user_id": user["id"],
+            "email": user.get("email", ""),
+            "name": user.get("email", "").split("@")[0] if user.get("email") else "User",
+            "skills": [],
+        }
+        create_res = db.table("profiles").upsert(
+            new_profile, on_conflict="user_id", ignore_duplicates=True
+        ).execute()
+        if not create_res.data:
+            create_res = db.table("profiles").select("*").eq("user_id", user["id"]).execute()
+        return {"profile": create_res.data[0] if create_res.data else new_profile}
 
-    except HTTPException:
-        raise
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -76,37 +83,40 @@ async def get_profile(user: dict = Depends(get_current_user)):
         )
 
 
+@router.put("", include_in_schema=False)
 @router.put("/")
 async def update_profile(
     profile: ProfileUpdate,
     user: dict = Depends(get_current_user),
+    db=Depends(get_db),
 ):
-    """Update user profile"""
+    """Update user profile, inserting if it does not exist yet."""
     try:
-        db = get_db()
+        user_id = user["id"]
         update_data = profile.model_dump(exclude_none=True)
+        if "graduation_year" in profile.model_fields_set:
+            update_data["graduation_year"] = profile.graduation_year
+        update_data["user_id"] = user_id
+        update_data["email"] = user.get("email") or ""
 
-        result = (
-            db.table("profiles")
-            .update(update_data)
-            .eq("user_id", user["id"])
-            .execute()
-        )
+        res = db.table("profiles").upsert(update_data, on_conflict="user_id").execute()
 
-        return {"message": "Profile updated", "profile": result.data[0] if result.data else None}
+        updated_profile = res.data[0] if res.data else update_data
+        return {"message": "Profile updated", "profile": updated_profile}
 
     except Exception as e:
+        print(f"Update Profile Exception: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(e),
         )
 
 
+
 @router.get("/projects")
-async def get_projects(user: dict = Depends(get_current_user)):
+async def get_projects(user: dict = Depends(get_current_user), db=Depends(get_db)):
     """Get all user projects"""
     try:
-        db = get_db()
         result = (
             db.table("projects")
             .select("*")
@@ -128,10 +138,10 @@ async def get_projects(user: dict = Depends(get_current_user)):
 async def create_project(
     project: ProjectCreate,
     user: dict = Depends(get_current_user),
+    db=Depends(get_db),
 ):
     """Create a new project"""
     try:
-        db = get_db()
         project_data = project.model_dump()
         project_data["user_id"] = user["id"]
 
@@ -149,7 +159,8 @@ async def create_project(
 @router.post("/github/analyze")
 async def analyze_user_github(
     req: GithubAnalysisRequest,
-    user: dict = Depends(get_current_user)
+    user: dict = Depends(get_current_user),
+    db=Depends(get_db),
 ):
     """
     1. Fetch developer profile and repos from GitHub API
@@ -159,9 +170,8 @@ async def analyze_user_github(
     5. Track in History and return analysis
     """
     try:
-        db = get_db()
         user_id = user["id"]
-        username = req.github_username.strip()
+        username = clean_github_username(req.github_username)
 
         if not username:
             raise HTTPException(
@@ -183,7 +193,7 @@ async def analyze_user_github(
             "activity_score": analysis_res["activity_score"],
             "analysis": analysis_res["analysis"]
         }
-        db.table("github_analysis").insert(github_data).execute()
+        saved = db.table("github_analysis").insert(github_data).execute()
 
         # 4. Update the user profile (save github url and merge top languages into skills)
         profile_res = db.table("profiles").select("skills").eq("user_id", user_id).execute()
@@ -203,6 +213,7 @@ async def analyze_user_github(
 
         # 5. Track in History
         history_data = {
+            "result_id": saved.data[0]["id"],
             "user_id": user_id,
             "action_type": "github_analysis",
             "title": f"Analyzed GitHub: {username}",
@@ -213,6 +224,8 @@ async def analyze_user_github(
 
         return analysis_res
 
+    except HTTPException:
+        raise
     except ValueError as e:
         # GitHub user not found
         raise HTTPException(
@@ -239,10 +252,9 @@ async def analyze_user_github(
 
 
 @router.get("/history")
-async def get_user_history(user: dict = Depends(get_current_user)):
+async def get_user_history(user: dict = Depends(get_current_user), db=Depends(get_db)):
     """Get all user activity history"""
     try:
-        db = get_db()
         result = (
             db.table("history")
             .select("*")
