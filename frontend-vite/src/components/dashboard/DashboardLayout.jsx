@@ -1,131 +1,84 @@
-import { useState, useEffect } from "react";
-import { Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Menu, PanelLeft, Search, User } from "lucide-react";
 import Sidebar from "./Sidebar";
-import { Bell, Search, User, Menu } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import "./dashboard.css";
 
 export default function DashboardLayout() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const [user, setUser] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [userEmail, setUserEmail] = useState("");
-  const [userName, setUserName] = useState("");
+  const [collapsed, setCollapsed] = useState(false);
+  const menuButton = useRef(null);
+  const main = useRef(null);
 
   useEffect(() => {
-    let isMounted = true;
-
-    const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        if (isMounted) navigate("/login");
-        return;
-      }
-      if (isMounted) {
-        setUserEmail(session.user?.email || "");
-        setUserName(session.user?.user_metadata?.name || session.user?.email?.split("@")[0] || "User");
-        setLoading(false);
-      }
-    };
-
-    checkAuth();
-
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
-        if (isMounted) navigate("/login");
-      } else if (isMounted) {
-        setUserEmail(session.user?.email || "");
-        setUserName(session.user?.user_metadata?.name || session.user?.email?.split("@")[0] || "User");
-        setLoading(false);
-      }
+      if (session) setUser(session.user);
+      else navigate("/login", { replace: true });
     });
-
-    return () => {
-      isMounted = false;
-      subscription.unsubscribe();
-    };
+    return () => subscription.unsubscribe();
   }, [navigate]);
 
-  if (loading) {
-    return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", width: "100%", background: "var(--background-secondary)" }}>
-        <div style={{ width: 32, height: 32, border: "3px solid rgba(19, 64, 51, 0.08)", borderTopColor: "var(--pine)", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
-      </div>
-    );
+  useEffect(() => {
+    main.current?.scrollTo(0, 0);
+  }, [pathname]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const closeDrawer = () => setSidebarOpen(false);
+    desktop.addEventListener("change", closeDrawer);
+    return () => desktop.removeEventListener("change", closeDrawer);
+  }, []);
+
+  function closeSidebar() {
+    if (sidebarOpen) {
+      setSidebarOpen(false);
+      requestAnimationFrame(() => menuButton.current?.focus());
+    }
   }
 
+  function search(event) {
+    event.preventDefault();
+    const query = new FormData(event.currentTarget).get("q").trim();
+    navigate("/dashboard/history" + (query ? "?q=" + encodeURIComponent(query) : ""));
+  }
+
+  if (!user) return <div role="status" aria-label="Signing in" className="workspace-loading"><div className="spinner-indigo" /></div>;
+
   return (
-    <div style={{ display: "flex", height: "100vh", background: "var(--background-secondary)", overflow: "hidden" }}>
-      {/* Backdrop for mobile sidebar drawer */}
-      {sidebarOpen && (
-        <div 
-          onClick={() => setSidebarOpen(false)} 
-          className="md:hidden"
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(19, 64, 51, 0.2)",
-            backdropFilter: "blur(4px)",
-            zIndex: 90,
-          }}
-        />
-      )}
+    <div className="dashboard-shell" onKeyDown={event => {
+      if (event.key === "Escape") closeSidebar();
+    }}>
+      {sidebarOpen && <div className="drawer-shade" onClick={closeSidebar} />}
+      <Sidebar isOpen={sidebarOpen} collapsed={collapsed && !sidebarOpen} onClose={closeSidebar} />
 
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-
-      <div className="workspace">
-        {/* Topbar */}
-        <header className="glass dashboard-header">
-          <div style={{ display: "flex", alignItems: "center", gap: 16, flex: 1 }}>
-            {/* Hamburger menu button for mobile drawer */}
-            <button 
-              onClick={() => setSidebarOpen(true)}
-              className="md:hidden flex items-center justify-center"
-              style={{ 
-                background: "none", 
-                border: "none", 
-                cursor: "pointer", 
-                padding: 8, 
-                color: "var(--foreground)"
-              }}
-              aria-label="Open navigation menu"
-            >
-              <Menu size={20} />
-            </button>
-
-            <div className="hidden md:block" style={{ position: "relative", maxWidth: 400, width: "100%" }}>
-              <Search style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--foreground-subtle)" }} size={18} />
-              <input type="text" placeholder="Search history…"
-                aria-label="Search history"
-                onKeyDown={event => {
-                  if (event.key === "Enter") {
-                    navigate("/dashboard/history?q=" + encodeURIComponent(event.currentTarget.value.trim()));
-                  }
-                }}
-                style={{ width: "100%", background: "rgba(19, 64, 51,0.03)", border: "1px solid rgba(19, 64, 51,0.06)", borderRadius: 12, padding: "8px 16px 8px 40px", fontSize: "0.875rem", color: "var(--foreground)", outline: "none", transition: "border-color 0.3s", fontFamily: "inherit" }}
-                onFocus={e => e.target.style.borderColor = "rgba(19, 64, 51,0.3)"}
-                onBlur={e => e.target.style.borderColor = "rgba(19, 64, 51,0.06)"} />
-            </div>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <button aria-label="Recent activity" onClick={() => navigate("/dashboard/history")} style={{ padding: 8, color: "var(--foreground-muted)", background: "none", border: "none", cursor: "pointer", position: "relative", transition: "color 0.3s" }}
-              onMouseEnter={e => e.currentTarget.style.color = "var(--pine)"} onMouseLeave={e => e.currentTarget.style.color = "var(--foreground-muted)"}>
-              <Bell size={20} />
-            </button>
-            <div style={{ height: 32, width: 1, background: "rgba(19, 64, 51,0.04)" }} />
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <div className="hidden md:block" style={{ textAlign: "right" }}>
-                <p style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--pine)", lineHeight: 1, margin: 0 }}>{userName || "User"}</p>
-                <p style={{ fontSize: 10, color: "var(--foreground-muted)", fontWeight: 500, marginTop: 4, margin: 0 }}>{userEmail}</p>
-              </div>
-              <button className="profile-link" aria-label="Edit profile" onClick={() => navigate("/dashboard/profile")}>
-                <User size={20} />
-              </button>
-            </div>
-          </div>
+      <div className="workspace" inert={sidebarOpen}>
+        <header className="dashboard-header">
+          <button className="nav-control mobile-menu" ref={menuButton} onClick={() => setSidebarOpen(true)}
+            aria-label="Open navigation menu" aria-controls="workspace-nav" aria-expanded={sidebarOpen}>
+            <Menu size={21} />
+          </button>
+          <button className="nav-control desktop-menu" onClick={() => setCollapsed(!collapsed)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-controls="workspace-nav" aria-expanded={!collapsed}>
+            <PanelLeft size={20} />
+          </button>
+          <form className="history-search" role="search" onSubmit={search}>
+            <Search size={17} aria-hidden="true" />
+            <input type="search" name="q" key={pathname + params.toString()} defaultValue={params.get("q") || ""}
+              aria-label="Search history" placeholder="Search history" />
+          </form>
+          <Link className="account-link" to="/dashboard/profile" aria-label="Edit profile">
+            <span>Profile</span>
+            <User size={36} aria-hidden="true" />
+          </Link>
         </header>
-        <main className="custom-scrollbar dashboard-main">
-          <div style={{ maxWidth: 1152, margin: "0 auto" }}>
-            <Outlet />
+        <main className="custom-scrollbar dashboard-main" ref={main}>
+          <div className="workspace-content">
+            <Outlet context={{ user }} />
           </div>
         </main>
       </div>

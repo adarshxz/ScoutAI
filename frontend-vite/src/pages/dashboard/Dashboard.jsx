@@ -1,236 +1,149 @@
 import { useEffect, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { supabase } from "../../lib/supabase";
+import { Link, useOutletContext } from "react-router-dom";
+import {
+  ArrowRight, Check, ChevronRight, Circle, FileText, FolderOpen, Layers, Target,
+} from "lucide-react";
+import ReportList from "../../components/dashboard/ReportList";
 import api from "../../lib/api";
-import { Target, FileText, Zap, BarChart3, ArrowRight, History, Clock } from "lucide-react";
 
-function activityScore(item) {
-  return item.metadata?.ats_score ?? item.metadata?.match_score ?? item.metadata?.activity_score;
+function Metric({ label, value, to, icon: Icon, score = false }) {
+  return (
+    <Link to={to} className="overview-metric">
+      <span className={score ? "metric-ring" : "metric-icon"} style={{ "--score": (value ?? 0) + "%" }}>
+        <Icon size={20} strokeWidth={1.8} />
+      </span>
+      <span>
+        <span>{label}</span>
+        <strong>{value == null ? "—" : score ? value + "%" : value}</strong>
+      </span>
+    </Link>
+  );
+}
+
+function ProfileChecklist({ hasResume, hasProjects, hasGithub }) {
+  const steps = [
+    { label: "Account created", done: true, path: "profile" },
+    { label: hasResume ? "Resume reviewed" : "Upload a resume", done: hasResume, path: "resume" },
+    { label: hasProjects ? "Project added" : "Add a project", done: hasProjects, path: "projects" },
+    { label: hasGithub ? "GitHub linked" : "Connect GitHub", done: hasGithub, path: "github" },
+  ];
+  const completed = steps.filter(step => step.done).length;
+
+  return (
+    <section className="setup-panel">
+      <div className="panel-heading">
+        <h2>Profile setup</h2>
+        <span>{completed} of {steps.length}</span>
+      </div>
+      <progress aria-label="Profile completion" value={completed} max={steps.length} />
+      {steps.map(step => (
+        <Link className="setup-step" key={step.path} to={"/dashboard/" + step.path}>
+          {step.done ? <Check className="step-done" aria-label="Completed" size={18} /> : <Circle size={18} />}
+          {step.label}
+          <ChevronRight size={15} />
+        </Link>
+      ))}
+    </section>
+  );
 }
 
 export default function Dashboard() {
-  const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [profile, setProfile] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [stats, setStats] = useState({ matchScore: "—", resumeScore: "—", skillsCount: 0, analysesCount: 0 });
-  const [profileSteps, setProfileSteps] = useState([
-    { label: "Account Created", done: true },
-    { label: "Upload Resume", done: false },
-    { label: "Add Projects", done: false },
-    { label: "Connect GitHub", done: false },
-  ]);
+  const { user } = useOutletContext();
+  const [data, setData] = useState(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    const init = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { navigate("/login"); return; }
-      setUser(session.user);
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    Promise.allSettled([
+      api.get("/api/profile", options),
+      api.get("/api/profile/history", options),
+      api.get("/api/profile/projects", options),
+    ]).then(([profile, history, projects]) => {
+      if (controller.signal.aborted) return;
+      setData({
+        profile: profile.value?.data.profile,
+        history: history.value?.data.history,
+        projects: projects.value?.data.projects,
+        incomplete: [profile, history, projects].some(result => result.status === "rejected"),
+      });
+    });
+    return () => controller.abort();
+  }, [attempt]);
 
-      // Fetch all dashboard data in parallel
-      try {
-        const [profileRes, historyRes, projectsRes] = await Promise.all([
-          api.get("/api/profile").catch(() => null),
-          api.get("/api/profile/history").catch(() => null),
-          api.get("/api/profile/projects").catch(() => null),
-        ]);
+  if (!data) return <div className="workspace-loading" role="status" aria-label="Loading dashboard"><div className="spinner-indigo" /></div>;
 
-        const profileData = profileRes?.data?.profile || null;
-        const historyData = historyRes?.data?.history || [];
-        const projectsData = projectsRes?.data?.projects || [];
-
-        setProfile(profileData);
-        setHistory(historyData);
-
-        // Calculate stats from real data
-        const resumeAnalyses = historyData.filter(h => h.action_type === "resume_analysis");
-        const matchAnalyses = historyData.filter(h => h.action_type === "job_match");
-
-        const latestResume = resumeAnalyses[0];
-        const latestMatch = matchAnalyses[0];
-
-        const resumeScore = latestResume?.metadata?.ats_score ?? "—";
-        const matchScore = latestMatch?.metadata?.match_score ?? "—";
-        const skillsCount = profileData?.skills?.length || 0;
-        const analysesCount = historyData.length;
-
-        setStats({ matchScore, resumeScore, skillsCount, analysesCount });
-
-        // Dynamic profile completion
-        const hasResume = resumeAnalyses.length > 0;
-        const hasProjects = projectsData.length > 0;
-        const hasGithub = !!profileData?.github_url;
-
-        setProfileSteps([
-          { label: "Account Created", done: true },
-          { label: "Upload Resume", done: hasResume },
-          { label: "Add Projects", done: hasProjects },
-          { label: "Connect GitHub", done: hasGithub },
-        ]);
-
-      } catch (err) {
-        console.error("Dashboard fetch error:", err);
-      }
-
-      setLoading(false);
-    };
-    init();
-  }, [navigate]);
-
-  const getIcon = (type) => {
-    if (type === "resume_analysis") return <FileText style={{ color: "var(--accent-secondary)" }} size={16} />;
-    if (type === "job_match") return <Target style={{ color: "var(--accent-primary)" }} size={16} />;
-    return <History style={{ color: "var(--foreground-subtle)" }} size={16} />;
-  };
-
-  const getLabel = (type) => {
-    if (type === "resume_analysis") return "Resume Audit";
-    if (type === "job_match") return "Match Check";
-    if (type === "github_analysis") return "GitHub Analysis";
-    if (type === "career_roadmap") return "Career Roadmap";
-    return "Activity";
-  };
-
-  if (loading) return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "80px 0" }}>
-      <div className="spinner-indigo" />
-    </div>
-  );
-
-  const latestMatch = history.find(item => item.action_type === "job_match");
-  const latestResume = history.find(item => item.action_type === "resume_analysis");
-  const recentHistory = history.slice(0, 5);
-  const completedSteps = profileSteps.filter(s => s.done).length;
-  const completionPercent = Math.round((completedSteps / profileSteps.length) * 100);
+  const { profile, history, projects } = data;
+  const name = (profile?.name || user.user_metadata?.name || user.email?.split("@")[0] || "").trim().split(/\s+/)[0];
+  const resume = history?.find(item => item.action_type === "resume_analysis");
+  const match = history?.find(item => item.action_type === "job_match");
+  const tips = [
+    { label: "Resume", text: resume?.metadata?.tip, path: "resume" },
+    { label: "Job match", text: match?.metadata?.tip, path: "job" },
+  ].filter(tip => typeof tip.text === "string" && tip.text.trim());
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-      <div className="dashboard-welcome">
-        <div>
-          <h1>Welcome back, <em>{profile?.name || user?.user_metadata?.name || user?.email?.split("@")[0] || "User"}</em></h1>
-          <Link to="/dashboard/resume" className="btn-primary">
-            Review my resume
+    <div className="overview">
+      <div className="overview-heading">
+        <h1>{history?.length ? "Welcome back" : "Welcome"}{name && ", " + name}</h1>
+        <div className="overview-actions">
+          <Link to="/dashboard/resume" className={resume ? "btn-secondary" : "btn-primary"}>
+            <FileText size={17} /> Review resume
+          </Link>
+          <Link to="/dashboard/job" className={resume ? "btn-primary" : "btn-secondary"}>
+            <Target size={17} /> Match a job
           </Link>
         </div>
       </div>
 
-      <div className="stat-grid">
-        {[
-          { label: "Match Score", value: stats.matchScore !== "—" ? `${stats.matchScore}%` : "—", icon: Target, desc: stats.matchScore !== "—" ? "Latest job match" : "Run your first analysis", color: "var(--accent-primary)" },
-          { label: "Resume Score", value: stats.resumeScore !== "—" ? `${stats.resumeScore}%` : "—", icon: FileText, desc: stats.resumeScore !== "—" ? "Latest ATS score" : "Upload your resume", color: "var(--accent-secondary)" },
-          { label: "Skills Tracked", value: String(stats.skillsCount), icon: Zap, desc: stats.skillsCount > 0 ? "Skills in your profile" : "Add your skills", color: "var(--ochre)" },
-          { label: "Analyses Run", value: String(stats.analysesCount), icon: BarChart3, desc: stats.analysesCount > 0 ? "Total activities" : "Start matching", color: "var(--accent-primary)" },
-        ].map((stat) => (
-          <div key={stat.label} className="glass-card stat-card">
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-              <span style={{ fontSize: "0.875rem", color: "var(--foreground-muted)" }}>{stat.label}</span>
-              <stat.icon size={20} style={{ color: stat.color }} />
-            </div>
-            <div style={{ fontSize: "1.5rem", fontWeight: 700, color: "var(--pine)", marginBottom: 4 }}>{stat.value}</div>
-            <div style={{ fontSize: "0.75rem", color: "var(--foreground-subtle)" }}>{stat.desc}</div>
-          </div>
-        ))}
-      </div>
+      {data.incomplete && (
+        <p role="alert">Some dashboard data couldn’t load. <button className="clear-search" onClick={() => {
+          setData(null);
+          setAttempt(attempt + 1);
+        }}>Try again</button></p>
+      )}
 
-      {/* Main Grid */}
-      <div style={{ gap: 32 }} className="responsive-grid-2-1">
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div className="glass-card" style={{ padding: 24 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
-              <h3 style={{ fontSize: "1.125rem", fontWeight: 700 }}>Recent Analyses</h3>
-              <Link to="/dashboard/history" style={{ fontSize: "0.75rem", color: "var(--accent-primary)", display: "flex", alignItems: "center", gap: 4 }}>View all <ArrowRight size={12} /></Link>
-            </div>
-            {recentHistory.length > 0 ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {recentHistory.map((item) => (
-                  <div key={item.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 12, borderRadius: 12, background: "rgba(19, 64, 51,0.02)", border: "1px solid rgba(19, 64, 51,0.04)", transition: "all 0.2s" }}
-                    onMouseEnter={e => e.currentTarget.style.background = "rgba(19, 64, 51,0.04)"}
-                    onMouseLeave={e => e.currentTarget.style.background = "rgba(19, 64, 51,0.02)"}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      <div style={{ width: 32, height: 32, borderRadius: 8, background: "rgba(19, 64, 51,0.03)", border: "1px solid rgba(19, 64, 51,0.06)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        {getIcon(item.action_type)}
-                      </div>
-                      <div>
-                        <div style={{ fontSize: "0.875rem", fontWeight: 600 }}>{getLabel(item.action_type)}</div>
-                        <div style={{ fontSize: "0.75rem", color: "var(--foreground-muted)", maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}</div>
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                      {activityScore(item) != null && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <div style={{ height: 6, width: 48, background: "rgba(19, 64, 51,0.04)", borderRadius: 9999, overflow: "hidden" }}>
-                            <div style={{ height: "100%", background: "var(--pine)", width: `${activityScore(item)}%` }} />
-                          </div>
-                          <span style={{ fontSize: "0.75rem", fontWeight: 700 }}>{activityScore(item)}%</span>
-                        </div>
-                      )}
-                      <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "0.625rem", color: "var(--foreground-subtle)" }}>
-                        <Clock size={10} />
-                        {new Date(item.created_at).toLocaleDateString()}
-                      </div>
-                    </div>
-                  </div>
-                ))}
+      <section className="overview-metrics" aria-label="Latest scores and totals">
+        <Metric label="Resume score" value={resume?.metadata?.ats_score} icon={FileText} score to="/dashboard/resume" />
+        <Metric label="Job match" value={match?.metadata?.match_score} icon={Target} score to="/dashboard/job" />
+        <Metric label="Skills" value={profile?.skills?.length ?? (profile ? 0 : null)} icon={Layers} to="/dashboard/profile" />
+        <Metric label="Reports" value={history?.length} icon={FolderOpen} to="/dashboard/history" />
+      </section>
+
+      <div className="overview-columns">
+        <div className="overview-stack">
+          {history && (
+            <section className="report-panel">
+              <div className="panel-heading">
+                <h2>Recent reports</h2>
+                <Link to="/dashboard/history">View all <ArrowRight size={15} /></Link>
               </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "48px 0", textAlign: "center" }}>
-                <div style={{ width: 64, height: 64, borderRadius: "50%", background: "rgba(19, 64, 51,0.03)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
-                  <History style={{ color: "var(--foreground-subtle)" }} size={32} />
+              {history.length ? <ReportList items={history.slice(0, 5)} /> : (
+                <div className="empty-report">
+                  <p>Upload a PDF or DOCX to get your first resume review.</p>
+                  <Link to="/dashboard/resume">Choose a resume <ArrowRight size={16} /></Link>
                 </div>
-                <p style={{ color: "var(--foreground-muted)", fontSize: "0.875rem" }}>No recent activity found.</p>
-                <p style={{ fontSize: "0.75rem", color: "var(--foreground-subtle)", marginTop: 4 }}>Start by uploading your resume or project.</p>
-              </div>
-            )}
-          </div>
-
-          <div className="glass-card" style={{ padding: 24 }}>
-            <h3 style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: 24 }}>Suggestions</h3>
-            <div style={{ gap: 16 }} className="responsive-grid-2">
-              <div style={{ padding: 16, borderRadius: 12, border: "1px solid rgba(19, 64, 51,0.04)", background: "rgba(19, 64, 51,0.02)" }}>
-                <h4 style={{ fontSize: "0.875rem", fontWeight: 600, marginBottom: 4 }}>Skills to practice</h4>
-                <p style={{ fontSize: "0.75rem", color: "var(--foreground-muted)" }}>{latestMatch?.metadata?.tip || "Compare your skills with a job description to identify what to practice next."}</p>
-              </div>
-              <div style={{ padding: 16, borderRadius: 12, border: "1px solid rgba(19, 64, 51,0.04)", background: "rgba(19, 64, 51,0.02)" }}>
-                <h4 style={{ fontSize: "0.875rem", fontWeight: 600, marginBottom: 4 }}>Resume tip</h4>
-                <p style={{ fontSize: "0.75rem", color: "var(--foreground-muted)" }}>{latestResume?.metadata?.tip || "Describe each project with an action, the tools you used, and a measurable result."}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Sidebar */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div className="glass-card" style={{ padding: 24, background: "linear-gradient(135deg, rgba(19, 64, 51,0.06), rgba(19, 64, 51,0.04))", borderColor: "rgba(19, 64, 51,0.1)" }}>
-            <h3 style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: 8, display: "flex", alignItems: "center", gap: 8 }}>
-              AI career coach
-            </h3>
-            <p style={{ fontSize: "0.875rem", color: "var(--foreground-muted)", marginBottom: 24 }}>Practice explaining a project in an interview.</p>
-            <Link to="/dashboard/coach" className="btn-primary" style={{ width: "100%", fontSize: "0.875rem" }}>Open chat</Link>
-          </div>
-
-          <div className="glass-card" style={{ padding: 24 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-              <h3 style={{ fontSize: "1.125rem", fontWeight: 700 }}>Profile checklist</h3>
-              <span style={{ fontSize: "0.75rem", fontWeight: 700, color: completionPercent === 100 ? "var(--success)" : "var(--accent-primary)" }}>{completionPercent}%</span>
-            </div>
-            {/* Progress bar */}
-            <div style={{ height: 4, width: "100%", background: "rgba(19, 64, 51,0.06)", borderRadius: 9999, overflow: "hidden", marginBottom: 20 }}>
-              <div style={{ height: "100%", background: completionPercent === 100 ? "var(--success)" : "linear-gradient(90deg, var(--pine), #444444)", width: `${completionPercent}%`, borderRadius: 9999, transition: "width 0.5s ease" }} />
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              {profileSteps.map((step) => (
-                <div key={step.label} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: step.done ? "var(--success)" : "rgba(19, 64, 51,0.1)" }} />
-                  <span style={{ fontSize: "0.75rem", color: step.done ? "var(--foreground-muted)" : "var(--foreground-subtle)", textDecoration: step.done ? "none" : "none" }}>{step.label}</span>
-                  {step.done && <span style={{ fontSize: "0.625rem", color: "var(--success)", marginLeft: "auto" }}>✓</span>}
-                </div>
+              )}
+            </section>
+          )}
+          {tips.length > 0 && (
+            <section className="report-tips">
+              <h2>Suggestions from your reports</h2>
+              {tips.map(tip => (
+                <p key={tip.path}><Link to={"/dashboard/" + tip.path}>{tip.label}</Link>{tip.text}</p>
               ))}
-            </div>
-          </div>
+            </section>
+          )}
+        </div>
+        <div className="overview-stack">
+          {!data.incomplete && <ProfileChecklist hasResume={!!resume} hasProjects={!!projects?.length} hasGithub={!!profile?.github_url} />}
+          <Link to="/dashboard/coach" className="coach-preview">
+            <h2>AI coach</h2>
+            <p>Practice an interview question.</p>
+            <span>Open chat <ArrowRight size={16} /></span>
+          </Link>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
