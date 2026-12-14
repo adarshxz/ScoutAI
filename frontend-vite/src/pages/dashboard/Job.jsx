@@ -1,7 +1,7 @@
 import { useLocation } from "react-router-dom";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Sparkles, Zap, CheckCircle2, AlertTriangle, Brain, ClipboardList } from "lucide-react";
+import { Zap, CheckCircle2, AlertTriangle, Brain, ClipboardList } from "lucide-react";
 import api from "../../lib/api";
 
 export default function Job() {
@@ -47,7 +47,7 @@ export default function Job() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
-      <div><h1 style={{ fontSize: "1.875rem", fontWeight: 700, marginBottom: 4 }}>AI Match Engine</h1><p style={{ color: "var(--foreground-muted)" }}>Paste a job description to see how well you match</p></div>
+      <div><h1 style={{ fontSize: "1.875rem", fontWeight: 700, marginBottom: 4 }}>Job match</h1><p style={{ color: "var(--foreground-muted)" }}>Paste a job description to see how well you match</p></div>
 
       {error && <p role="alert">{error}</p>}
       {roadmap ? (
@@ -74,7 +74,7 @@ export default function Job() {
           <textarea value={jdText} onChange={(e) => setJdText(e.target.value)} placeholder="Paste the full job description here (responsibilities, requirements, etc.)..." className="input-glass" style={{ minHeight: 300, fontSize: "0.875rem", lineHeight: 1.625, marginBottom: 24 }} />
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
             <button onClick={handleMatch} disabled={analyzing || !jdText.trim()} className="btn-primary" style={{ padding: "16px 32px" }}>
-              {analyzing ? <><div className="spinner" /> Engine is Thinking...</> : <><Sparkles size={18} /> Calculate Match Score</>}
+              {analyzing ? <><div className="spinner" /> Comparing your experience…</> : "Compare with my profile"}
             </button>
           </div>
         </motion.div>
@@ -85,8 +85,8 @@ export default function Job() {
               <svg style={{ width: 160, height: 160, transform: "rotate(-90deg)" }} viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" stroke="rgba(19, 64, 51,0.05)" strokeWidth="10" fill="none" /><motion.circle initial={{ strokeDashoffset: 339 }} animate={{ strokeDashoffset: 339 - (339 * result.overall_score) / 100 }} transition={{ duration: 2, ease: "easeOut" }} cx="60" cy="60" r="54" stroke="url(#matchG)" strokeWidth="10" fill="none" strokeDasharray="339" strokeLinecap="round" /><defs><linearGradient id="matchG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="var(--pine)" /><stop offset="100%" stopColor="var(--accent-primary)" /></linearGradient></defs></svg>
               <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column" }}><span style={{ fontSize: "2.25rem", fontWeight: 700 }}>{result.overall_score}%</span><span style={{ fontSize: "0.75rem", color: "var(--accent-secondary)", fontWeight: 700, letterSpacing: "0.1em", marginTop: 4 }}>MATCH</span></div>
             </div>
-            <h2 style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: 8 }}>{result.overall_score > 80 ? "Perfect Match Found!" : result.overall_score > 60 ? "Strong Contender" : "Potential Match"}</h2>
-            <p style={{ color: "var(--foreground-muted)", maxWidth: 480, fontSize: "0.875rem", lineHeight: 1.625 }}>{result.summary || "Our AI engine has analyzed your profile against this role."}</p>
+            <h2 style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: 8 }}>Match summary</h2>
+            <p style={{ color: "var(--foreground-muted)", maxWidth: 480, fontSize: "0.875rem", lineHeight: 1.625 }}>{result.summary || "Review the skills below alongside the job posting."}</p>
           </div>
 
           <div style={{ gap: 32 }} className="responsive-grid-2-1">

@@ -69,13 +69,12 @@ export default function Login() {
         <Brand />
         <div className="glass-card auth-form">
           <div style={{ textAlign: "center", marginBottom: 24 }}>
-            <h1 style={{ fontSize: "1.5rem", fontWeight: 700, color: "var(--pine)", marginBottom: 8 }}>Welcome Back</h1>
-            <p style={{ fontSize: "0.875rem", color: "var(--foreground-muted)" }}>Sign in to continue to your dashboard</p>
+            <h1 style={{ fontSize: "1.5rem", fontWeight: 700, color: "var(--pine)", marginBottom: 8 }}>Welcome back</h1>
           </div>
 
           <div className="demo-login">
             <button className="btn-secondary" type="button" onClick={handleDemoLogin} disabled={loading}>
-              Open judge demo
+              Try the demo
             </button>
             <small>Shared account · Use sample files only</small>
           </div>

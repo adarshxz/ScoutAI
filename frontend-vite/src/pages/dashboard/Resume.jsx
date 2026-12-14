@@ -1,7 +1,7 @@
 import { useLocation } from "react-router-dom";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Upload, FileText, CheckCircle2, AlertCircle, ArrowRight, RefreshCw, Zap, Star, Sparkles } from "lucide-react";
+import { Upload, FileText, CheckCircle2, AlertCircle, ArrowRight, RefreshCw, Zap, Star } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import api from "../../lib/api";
 
@@ -44,13 +44,13 @@ export default function Resume() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
-      <div><h1 style={{ fontSize: "1.875rem", fontWeight: 700, marginBottom: 4 }}>AI Resume Analyzer</h1><p style={{ color: "var(--foreground-muted)" }}>Upload your resume and get an instant recruiter-level breakdown</p></div>
+      <div><h1 style={{ fontSize: "1.875rem", fontWeight: 700, marginBottom: 4 }}>Resume review</h1><p style={{ color: "var(--foreground-muted)" }}>Check the wording and structure of your resume.</p></div>
 
       {!result ? (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass-card" style={{ padding: 48, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", maxWidth: 640, margin: "0 auto", width: "100%" }}>
           <div style={{ width: 80, height: 80, borderRadius: 16, background: "rgba(19, 64, 51,0.06)", border: "1px solid rgba(19, 64, 51,0.1)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 24 }}><Upload size={32} style={{ color: "var(--accent-primary)" }} /></div>
           <h2 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: 8 }}>Upload Your Resume</h2>
-          <p style={{ fontSize: "0.875rem", color: "var(--foreground-muted)", marginBottom: 32, maxWidth: 320 }}>We support PDF and DOCX formats. Our AI will analyze your structure, grammar, and ATS compatibility.</p>
+          <p style={{ fontSize: "0.875rem", color: "var(--foreground-muted)", marginBottom: 32, maxWidth: 320 }}>Choose a PDF or DOCX file.</p>
           <label style={{ cursor: "pointer" }}>
             <input type="file" style={{ display: "none" }} onChange={handleFileChange} accept=".pdf,.docx" />
             <div className="btn-primary" style={{ padding: "16px 40px" }}>{file ? file.name : "Select File"} <ArrowRight size={18} /></div>
@@ -83,7 +83,7 @@ export default function Resume() {
               <div style={{ height: 4, background: "rgba(19, 64, 51,0.04)", borderRadius: 9999, overflow: "hidden" }}><div style={{ height: "100%", background: "var(--pine)", width: "95%" }} /></div>
             </div>
             <div className="glass-card" style={{ padding: 24, background: "linear-gradient(135deg, rgba(19, 64, 51,0.06), rgba(19, 64, 51,0.04))", borderColor: "rgba(19, 64, 51,0.1)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-              <Sparkles style={{ color: "var(--accent-primary)", marginBottom: 8 }} size={24} />
+
               <h4 style={{ fontSize: "0.875rem", fontWeight: 700 }}>Recruiter Recommendation</h4>
               <p style={{ fontSize: 11, color: "var(--foreground-muted)", marginTop: 4, fontStyle: "italic" }}>&ldquo;Strong technical foundation. Recommended for Tier-1 internships.&rdquo;</p>
             </div>
@@ -122,7 +122,7 @@ export default function Resume() {
             <div className="glass-card" style={{ padding: 32, display: "flex", flexDirection: "column", gap: 24 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
                 <FileText style={{ color: "var(--accent-primary)" }} size={24} />
-                <h3 style={{ fontSize: "1.25rem", fontWeight: 700 }}>Detailed AI Analysis</h3>
+                <h3 style={{ fontSize: "1.25rem", fontWeight: 700 }}>Detailed feedback</h3>
               </div>
 
               <div>

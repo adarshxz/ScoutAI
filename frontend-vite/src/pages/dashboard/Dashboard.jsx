@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { supabase } from "../../lib/supabase";
 import api from "../../lib/api";
-import { Target, FileText, Zap, BarChart3, ArrowRight, Sparkles, History, Clock } from "lucide-react";
+import { Target, FileText, Zap, BarChart3, ArrowRight, History, Clock } from "lucide-react";
 
 function activityScore(item) {
   return item.metadata?.ats_score ?? item.metadata?.match_score ?? item.metadata?.activity_score;
@@ -111,7 +111,7 @@ export default function Dashboard() {
         <div>
           <h1>Welcome back, <em>{profile?.name || user?.user_metadata?.name || user?.email?.split("@")[0] || "User"}</em></h1>
           <Link to="/dashboard/resume" className="btn-primary">
-            <Sparkles size={16} /> New analysis
+            Review my resume
           </Link>
         </div>
       </div>
@@ -186,20 +186,14 @@ export default function Dashboard() {
           </div>
 
           <div className="glass-card" style={{ padding: 24 }}>
-            <h3 style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: 24 }}>Recommended for You</h3>
+            <h3 style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: 24 }}>Suggestions</h3>
             <div style={{ gap: 16 }} className="responsive-grid-2">
               <div style={{ padding: 16, borderRadius: 12, border: "1px solid rgba(19, 64, 51,0.04)", background: "rgba(19, 64, 51,0.02)" }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: "rgba(19, 64, 51,0.04)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
-                  <Zap size={16} style={{ color: "var(--accent-secondary)" }} />
-                </div>
-                <h4 style={{ fontSize: "0.875rem", fontWeight: 600, marginBottom: 4 }}>Skill Growth</h4>
+                <h4 style={{ fontSize: "0.875rem", fontWeight: 600, marginBottom: 4 }}>Skills to practice</h4>
                 <p style={{ fontSize: "0.75rem", color: "var(--foreground-muted)" }}>{latestMatch?.metadata?.tip || "Compare your skills with a job description to identify what to practice next."}</p>
               </div>
               <div style={{ padding: 16, borderRadius: 12, border: "1px solid rgba(19, 64, 51,0.04)", background: "rgba(19, 64, 51,0.02)" }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: "rgba(19, 64, 51,0.06)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
-                  <Sparkles size={16} style={{ color: "var(--accent-primary)" }} />
-                </div>
-                <h4 style={{ fontSize: "0.875rem", fontWeight: 600, marginBottom: 4 }}>Resume Tip</h4>
+                <h4 style={{ fontSize: "0.875rem", fontWeight: 600, marginBottom: 4 }}>Resume tip</h4>
                 <p style={{ fontSize: "0.75rem", color: "var(--foreground-muted)" }}>{latestResume?.metadata?.tip || "Describe each project with an action, the tools you used, and a measurable result."}</p>
               </div>
             </div>
@@ -210,15 +204,15 @@ export default function Dashboard() {
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div className="glass-card" style={{ padding: 24, background: "linear-gradient(135deg, rgba(19, 64, 51,0.06), rgba(19, 64, 51,0.04))", borderColor: "rgba(19, 64, 51,0.1)" }}>
             <h3 style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: 8, display: "flex", alignItems: "center", gap: 8 }}>
-              AI Career Coach <Sparkles size={18} style={{ color: "var(--accent-primary)" }} />
+              AI career coach
             </h3>
-            <p style={{ fontSize: "0.875rem", color: "var(--foreground-muted)", marginBottom: 24 }}>Ask me anything about your career path, interview prep, or project ideas.</p>
-            <Link to="/dashboard/coach" className="btn-primary" style={{ width: "100%", fontSize: "0.875rem" }}>Start Chatting</Link>
+            <p style={{ fontSize: "0.875rem", color: "var(--foreground-muted)", marginBottom: 24 }}>Practice explaining a project in an interview.</p>
+            <Link to="/dashboard/coach" className="btn-primary" style={{ width: "100%", fontSize: "0.875rem" }}>Open chat</Link>
           </div>
 
           <div className="glass-card" style={{ padding: 24 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-              <h3 style={{ fontSize: "1.125rem", fontWeight: 700 }}>Complete Your Profile</h3>
+              <h3 style={{ fontSize: "1.125rem", fontWeight: 700 }}>Profile checklist</h3>
               <span style={{ fontSize: "0.75rem", fontWeight: 700, color: completionPercent === 100 ? "var(--success)" : "var(--accent-primary)" }}>{completionPercent}%</span>
             </div>
             {/* Progress bar */}

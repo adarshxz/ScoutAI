@@ -2,7 +2,7 @@ import { useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
-  Star, GitFork, Sparkles, Code, AlertCircle, 
+  Star, GitFork, Code, AlertCircle,
   CheckCircle2, RefreshCw, Cpu, User, BookOpen, Terminal
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
@@ -307,7 +307,7 @@ export default function GithubAnalyzer() {
                 {/* Insights Summary Card */}
                 <div className="glass-card" style={{ padding: 32 }}>
                   <h3 style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
-                    <Sparkles size={20} style={{ color: "var(--ochre)" }} /> AI Portfolio Insights
+                    Portfolio feedback
                   </h3>
                   <p style={{ fontSize: "0.875rem", color: "var(--foreground)", lineHeight: 1.625, marginBottom: 24 }}>
                     {result.analysis.tech_stack_summary}

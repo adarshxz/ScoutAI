@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, CirclePlay, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 export default function Hero() {
   return (
@@ -7,15 +7,13 @@ export default function Hero() {
       <img src="/alpine-trail.jpg" alt="" fetchPriority="high" className="trail-art" />
       <div className="site-width">
         <div className="hero-copy">
-          <p className="kicker"><Sparkles size={18} /> AI career companion</p>
-          <h1>Find your next<br /><em>career move.</em></h1>
+          <h1>Does your<br /><em>resume fit?</em></h1>
           <p className="hero-intro">
-            See how your resume, projects, and GitHub stack up against a job description.
-            Get a personal plan to close the gaps.
+            Compare your resume with a job posting. See which projects to highlight and where a clearer example would help.
           </p>
           <div className="hero-actions">
-            <Link to="/signup" className="btn-primary">Get started free <ArrowRight size={19} /></Link>
-            <a href="#how-it-works" className="hero-guide"><CirclePlay size={22} /> How it works</a>
+            <Link to="/signup" className="btn-primary">Check my resume <ArrowRight size={19} /></Link>
+            <a href="#how-it-works" className="hero-guide">See an example</a>
           </div>
         </div>
       </div>

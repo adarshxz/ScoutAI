@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Send, Bot, User, Sparkles, Trash2, ChevronRight, MessageSquare, Zap, GraduationCap, Briefcase } from "lucide-react";
+import { Send, Bot, User, Trash2, ChevronRight, MessageSquare, Zap, GraduationCap, Briefcase } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import api from "../../lib/api";
 
 export default function Coach() {
-  const [messages, setMessages] = useState([{ role: "assistant", content: "Hello! I'm ScoutAI, your AI Career Coach. I've analyzed your profile and resume. How can I help you today? You can ask me about interview prep, project ideas, or how to improve your match score for a specific role.", timestamp: new Date() }]);
+  const [messages, setMessages] = useState([{ role: "assistant", content: "What are you working on? You can paste an interview question or describe a project.", timestamp: new Date() }]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const endRef = useRef(null);
@@ -29,7 +29,7 @@ export default function Coach() {
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "calc(100dvh - 140px)", minHeight: 480 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
-        <div><h1 style={{ fontSize: "1.875rem", fontWeight: 700, marginBottom: 4 }}>AI Career Coach</h1><p style={{ color: "var(--foreground-muted)" }}>Personalized mentorship based on your career goals</p></div>
+        <div><h1 style={{ fontSize: "1.875rem", fontWeight: 700, marginBottom: 4 }}>AI Career Coach</h1><p style={{ color: "var(--foreground-muted)" }}>Ask about a role, a project or an upcoming interview.</p></div>
         <button onClick={() => setMessages([messages[0]])} style={{ padding: 8, color: "var(--foreground-subtle)", background: "none", border: "none", cursor: "pointer", transition: "color 0.3s" }} title="Clear Chat"
           onMouseEnter={e => e.currentTarget.style.color = "var(--error)"} onMouseLeave={e => e.currentTarget.style.color = "var(--foreground-subtle)"}><Trash2 size={20} /></button>
       </div>
@@ -81,7 +81,7 @@ export default function Coach() {
         {/* Suggestions Sidebar */}
         <div className="custom-scrollbar coach-prompts">
           <div className="glass-card" style={{ padding: 24 }}>
-            <h3 style={{ fontSize: "0.875rem", fontWeight: 700, marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}><Sparkles size={16} style={{ color: "var(--ochre)" }} /> Try Asking</h3>
+            <h3 style={{ fontSize: "0.875rem", fontWeight: 700, marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>Sample questions</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {suggestions.map((s, i) => (
                 <button key={i} onClick={() => setInput(s)}
